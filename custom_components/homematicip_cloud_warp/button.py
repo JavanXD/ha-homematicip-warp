@@ -55,7 +55,34 @@ async def async_setup_entry(
             and channel.index == 0
             and channel.identifySupported
         )
+    if hap.warp_coordinator is not None:
+        entities.append(WarpReconnectButton(hap))
     async_add_entities(entities)
+
+
+class WarpReconnectButton(ButtonEntity):
+    """Reconnect the Cloudflare WARP tunnel and verify the resulting egress."""
+
+    _attr_name = "Reconnect WARP"
+    _attr_icon = "mdi:refresh"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        self._hap = hap
+        self._attr_unique_id = f"{hap.config_entry.entry_id}_warp_reconnect"
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Keep the action available even when the gateway is currently unhealthy."""
+        return self._hap.warp_coordinator is not None
+
+    @override
+    async def async_press(self) -> None:
+        """Run the authenticated reconnect action."""
+        if self._hap.warp_coordinator is None:
+            return
+        await self._hap.warp_coordinator.async_reconnect()
 
 
 class HomematicipGarageDoorControllerButton(HomematicipGenericEntity, ButtonEntity):
