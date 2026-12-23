@@ -1,7 +1,7 @@
 name: Homematic IP WARP Gateway
-version: "0.1.0-alpha1"
+version: "0.2.0-alpha1"
 slug: homematicip_warp_gateway
-description: Isolated Cloudflare WARP tunnel for Homematic IP Cloud traffic
+description: Isolated Cloudflare WARP tunnel and fail-closed Homematic IP proxy
 url: https://github.com/JavanXD/ha-homematicip-warp/tree/main/apps/warp_gateway
 arch:
   - aarch64
@@ -9,16 +9,22 @@ arch:
 homeassistant: "2026.12.3"
 stage: experimental
 startup: services
-boot: manual
+boot: auto
 init: false
 timeout: 60
 backup: cold
 host_network: false
+ports:
+  8080/tcp: null
+  8765/tcp: null
+ports_description:
+  8080/tcp: Authenticated internal HTTP CONNECT proxy
+  8765/tcp: Authenticated internal management API
+watchdog: tcp://[HOST]:[PORT:8765]
 privileged:
   - NET_ADMIN
 devices:
   - /dev/net/tun
-options:
-  accept_tos: false
+options: {}
 schema:
-  accept_tos: bool
+  api_token: password
