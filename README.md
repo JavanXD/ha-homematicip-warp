@@ -3,6 +3,8 @@
 ![Homematic IP WARP Gateway](apps/warp_gateway/logo.png)
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJavanXD%2Fha-homematicip-warp)
+[![CI](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml)
+[![App build](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml)
 [![Open HACS repository](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JavanXD&repository=ha-homematicip-warp&category=integration)
 
 An experimental Home Assistant project that will route only Homematic IP Cloud traffic through a dedicated Cloudflare WARP tunnel. All unrelated Home Assistant traffic will keep using the normal network path.
