@@ -3,5 +3,5 @@ configuration:
     name: Gateway API token
     description: Use a random secret with at least 32 characters. Enter the same token in the Homematic IP integration options.
 network:
-  8080/TCP: Internal authenticated HTTP CONNECT proxy. Do not expose this port on the host.
-  8765/TCP: Internal authenticated management API. Do not expose this port on the host.
+  8080/tcp: Internal authenticated HTTP CONNECT proxy. Do not expose this port on the host.
+  8765/tcp: Internal authenticated management API. Do not expose this port on the host.
