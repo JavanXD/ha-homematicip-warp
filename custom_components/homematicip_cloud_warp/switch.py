@@ -106,7 +106,11 @@ class WarpProxySwitch(SwitchEntity):
                 "Configure the WARP gateway hostname and API token in integration options"
             )
         await coordinator.async_refresh()
-        if not coordinator.data or not coordinator.data.get("proxy_healthy"):
+        if (
+            not coordinator.last_update_success
+            or not coordinator.data
+            or not coordinator.data.get("proxy_healthy")
+        ):
             raise HomeAssistantError(
                 "WARP gateway is unavailable or its egress path is not healthy"
             )
