@@ -29,7 +29,7 @@ class WarpProxyDurationNumber(NumberEntity):
     """Duration for automatic return to direct Homematic Cloud access."""
 
     _attr_has_entity_name = True
-    _attr_name = "WARP proxy duration"
+    _attr_translation_key = "warp_proxy_duration"
     _attr_icon = "mdi:timer-outline"
     _attr_entity_category = EntityCategory.CONFIG
     _attr_native_min_value = 0
