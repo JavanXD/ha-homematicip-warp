@@ -66,7 +66,7 @@ class WarpGatewayCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             async with self.session.get(
                 f"{self.api_url}/api/v1/status",
                 headers=self.headers,
-                timeout=aiohttp.ClientTimeout(total=12),
+                timeout=aiohttp.ClientTimeout(total=25),
             ) as response:
                 response.raise_for_status()
                 data = await response.json()
