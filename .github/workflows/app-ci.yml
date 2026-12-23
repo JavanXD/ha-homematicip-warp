@@ -1,18 +1,22 @@
-name: WARP gateway add-on build
+name: Home Assistant App build
 
 on:
   push:
     paths:
-      - "addons/warp_gateway/**"
-      - ".github/workflows/addon-ci.yml"
+      - "apps/warp_gateway/**"
+      - ".github/workflows/app-ci.yml"
   pull_request:
     paths:
-      - "addons/warp_gateway/**"
-      - ".github/workflows/addon-ci.yml"
+      - "apps/warp_gateway/**"
+      - ".github/workflows/app-ci.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: app-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -33,10 +37,10 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build add-on image
+      - name: Build App image
         uses: docker/build-push-action@v6
         with:
-          context: addons/warp_gateway
+          context: apps/warp_gateway
           platforms: ${{ matrix.platform }}
           push: false
           tags: ha-homematicip-warp-gateway:ci

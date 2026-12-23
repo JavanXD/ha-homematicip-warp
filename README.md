@@ -1,34 +1,70 @@
-# Homematic IP over Cloudflare WARP for Home Assistant
+# Homematic IP Cloud over Cloudflare WARP
 
-An experimental Home Assistant OS add-on and HACS custom integration that routes only Homematic IP Cloud traffic through a dedicated Cloudflare WARP tunnel. All other Home Assistant traffic remains on the host's normal network path.
+[![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJavanXD%2Fha-homematicip-warp)
+[![Open HACS repository](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JavanXD&repository=ha-homematicip-warp&category=integration)
 
-> **Status: early development. Do not install in a production Home Assistant instance yet.**
->
-> The repository is being bootstrapped. Proxy support for both the Homematic IP REST client and its WebSocket connection is not implemented yet.
+An experimental Home Assistant project that will route only Homematic IP Cloud traffic through a dedicated Cloudflare WARP tunnel. All unrelated Home Assistant traffic will keep using the normal network path.
 
-## Design
+> [!WARNING]
+> **Early development. Not ready for production.** The current app only starts the WARP daemon. It does not expose a proxy, and the custom integration does not yet support proxy transport. Do not install this on a production Home Assistant system.
 
-- `warp_gateway/`: Home Assistant OS add-on. Runs the WARP tunnel and exposes a private HTTP CONNECT proxy.
-- `custom_components/homematicip_cloud_warp/`: upstream-synchronised copy of Home Assistant's Homematic IP Cloud integration, with a small, isolated proxy patch.
-- `scripts/sync_upstream.py`: stages and validates a mirror of the integration from Home Assistant Core.
-- `patches/homeassistant-integration/`: durable project-owned unified diffs, reapplied after every upstream sync.
-- `scripts/apply_patches.py`: checks all overlays before applying them, and fails closed if upstream changes invalidate a patch.
-- `docs/gateway-diagnostics.md`: planned gateway reconnect button, status sensors, egress diagnostics, and local API security requirements.
-- `.github/workflows/upstream-sync.yml`: scheduled and manual synchronisation pinned to Home Assistant Core 2026.12.3, with validation.
+## Components
 
-## Traffic model
+| Component | Purpose | Status |
+|---|---|---|
+| **Homematic IP WARP Gateway** | Isolated Cloudflare WARP tunnel app | Experimental bootstrap |
+| **Homematic IP Cloud WARP** | HACS custom integration based on the upstream integration | Proxy not implemented |
 
-Only the custom integration's own REST and WebSocket clients should use the proxy. We must not change Home Assistant's global HTTP session, default route, DNS, or host networking.
+### Home Assistant App
 
-The integration must fail closed when proxy mode is enabled: it must not silently fall back to the direct connection.
+Use the **Add repository** button above. After adding the repository, open **Settings → Apps → Install app** and select *Homematic IP WARP Gateway*.
 
-## Upstream sources
+- [App introduction](apps/warp_gateway/README.md)
+- [App documentation](apps/warp_gateway/DOCS.md)
+- [App changelog](apps/warp_gateway/CHANGELOG.md)
 
-- Home Assistant Core: https://github.com/home-assistant/core/tree/2026.12.3/homeassistant/components/homematicip_cloud
-- Homematic IP Python library: https://github.com/hahn-th/homematicip-rest-api
+### HACS custom integration
 
-The upstream integration and library are licensed by their respective maintainers. Their licenses and copyright notices must be retained in mirrored files. This project is not affiliated with eQ-3, Homematic IP, Home Assistant, or Cloudflare.
+The HACS button opens the custom repository dialog. The integration is a separate copy of the upstream Homematic IP Cloud integration and is not yet ready to proxy traffic.
 
-## Development
+## Planned proxy mode switch
 
-The upstream mirror, sync tests, CI, overlay patch mechanism, and an experimental WARP container bootstrap are in place. The CONNECT proxy, fail-closed routing, management API, integration transport patch, and Home Assistant control/diagnostic entities are not implemented yet. Do not install the add-on for production use. The reconnect and diagnostics design is documented in `docs/gateway-diagnostics.md`. Before release, test HTTP and WebSocket proxying, proxy failure, reconnect behaviour, egress verification, cooldown/rate limiting, and direct-traffic isolation.
+A switch entity in Home Assistant will control the route used by this integration:
+
+| Switch state | Homematic IP traffic |
+|---|---|
+| **On** | Use the WARP proxy. If the proxy fails, block the request instead of falling back. |
+| **Off** | Bypass the proxy and connect directly to Homematic IP Cloud. |
+
+Switching off means **direct cloud access**, not local communication with the physical Access Point. Local Access Point support is a different feature and is not implied by disabling the proxy.
+
+The switch will persist its state per config entry and reload the integration transport cleanly when changed. Existing users will default to direct mode until they explicitly enable WARP.
+
+## Architecture
+
+- `apps/warp_gateway/`: Home Assistant App containing the isolated WARP tunnel.
+- `custom_components/homematicip_cloud_warp/`: upstream-synchronised HACS integration.
+- `patches/homeassistant-integration/`: durable project-owned patches applied after upstream sync.
+- `scripts/sync_upstream.py`: stages and validates the upstream integration.
+- `scripts/apply_patches.py`: validates and applies project patches.
+- `docs/architecture/`: reviewed architecture decision records.
+- `TODO.md`: source of truth for the roadmap and step-by-step reviews.
+
+## Compatibility
+
+- Latest stable Home Assistant Core verified: **2026.12.3**.
+- App minimum Core version: **2026.12.3**.
+- App architectures: **aarch64** and **amd64**.
+- Home Assistant OS / Supervisor required for the App. The HACS integration is separate.
+
+The version pin is checked against the official [Home Assistant stable version manifest](https://version.home-assistant.io/stable.json). The 2026.12.4 milestone is not treated as released until it appears in the stable channel.
+
+## Security model
+
+Only the Homematic IP integration may use the future proxy. No global Home Assistant HTTP client, host default route, DNS configuration, or host network settings may be modified. Proxy mode must fail closed; direct mode is an explicit user choice.
+
+## Development status
+
+See [TODO.md](TODO.md) for completed work, open tasks, and review notes. See [gateway diagnostics design](docs/gateway-diagnostics.md) for the planned reconnect button and diagnostic entities.
+
+This project is not affiliated with eQ-3, Homematic IP, Home Assistant, or Cloudflare. Upstream source licenses and copyright notices remain with their respective authors.
