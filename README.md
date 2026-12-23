@@ -3,22 +3,22 @@
 ![Homematic IP WARP Gateway](apps/warp_gateway/logo.png)
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJavanXD%2Fha-homematicip-warp)
-[![Open the Homematic IP WARP Gateway app](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=d8576d56_homematicip_warp_gateway)
+[![Open Home Assistant Apps](https://my.home-assistant.io/badges/supervisor_apps.svg)](https://my.home-assistant.io/redirect/supervisor_apps/)
 [![CI](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml)
 [![App build](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml)
 [![Open HACS repository](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JavanXD&repository=ha-homematicip-warp&category=integration)
 
-An experimental Home Assistant project that will route only Homematic IP Cloud traffic through a dedicated Cloudflare WARP tunnel. All unrelated Home Assistant traffic will keep using the normal network path.
+An experimental Home Assistant project that routes only this Homematic IP integration through an isolated Cloudflare WARP tunnel. All unrelated Home Assistant traffic remains on the normal network path.
 
 > [!WARNING]
-> **Early development. Not ready for production.** The current app only starts the WARP daemon. It does not expose a proxy, and the custom integration does not yet support proxy transport. Do not install this on a production Home Assistant system.
+> **Experimental. Do not use in production yet.** The authenticated CONNECT proxy, fail-closed firewall, management API, integration transport adapter, WARP switch, timer and diagnostic entities are implemented. Multi-architecture image builds pass, but HAOS runtime, kill-switch leak testing and end-to-end Homematic validation are still outstanding.
 
 ## Components
 
 | Component | Purpose | Status |
 |---|---|---|
-| **Homematic IP WARP Gateway** | Isolated Cloudflare WARP tunnel app | Experimental bootstrap |
-| **Homematic IP Cloud WARP** | HACS custom integration based on the upstream integration | Proxy not implemented |
+| **Homematic IP WARP Gateway** | Headless Cloudflare WARP, authenticated CONNECT proxy, management API and egress firewall | Experimental, runtime validation pending |
+| **Homematic IP Cloud WARP** | HACS integration with per-entry proxy transport and WARP controls | Implemented, end-to-end validation pending |
 
 ### Home Assistant App
 
@@ -30,20 +30,20 @@ First use **Add repository**. Once the repository has been added and the app sto
 
 ### HACS custom integration
 
-The HACS button opens the custom repository dialog. The integration is a separate copy of the upstream Homematic IP Cloud integration and is not yet ready to proxy traffic.
+The HACS button opens the custom repository dialog. The integration is based on a pinned upstream Homematic IP Cloud release and adds a per-config-entry WARP transport.
 
-## Planned Use WARP proxy switch
+## WARP proxy controls
 
-A switch entity in Home Assistant will control the route used by this integration:
+A Home Assistant switch controls the route used by this integration:
 
 | Switch state | Homematic IP traffic |
 |---|---|
-| **On** | Use the WARP proxy. If the proxy fails, block the request instead of falling back. |
+| **On** | Use the WARP proxy for REST, URL lookup, registration and WebSocket traffic. If the proxy fails, block the request instead of falling back. |
 | **Off** | Bypass the proxy and connect directly to Homematic IP Cloud. |
 
 Switching off means **direct cloud access**, not local communication with the physical Access Point. Local Access Point support is a different feature and is not implied by disabling the proxy.
 
-The switch will persist its state per config entry and reload the integration transport cleanly when changed. Existing users will default to direct mode until they explicitly enable WARP.
+The switch persists its state per config entry and reloads only that integration entry. Existing users default to direct mode. The **WARP proxy duration** number defaults to 60 minutes; 0 means no automatic expiry. When the switch is turned on with a non-zero duration, it automatically returns to direct mode when the timer expires. The remaining time, expiry, egress IP, country, Cloudflare colo, reconnect count, cooldown, proxy health and last IP-change result are exposed as diagnostic entities. A **Reconnect WARP** button requests a tunnel reconnect, but a new public IP is not guaranteed.
 
 ## Architecture
 
@@ -66,10 +66,10 @@ The version pin is checked against the official [Home Assistant stable version m
 
 ## Security model
 
-Only the Homematic IP integration may use the future proxy. No global Home Assistant HTTP client, host default route, DNS configuration, or host network settings may be modified. Proxy mode must fail closed; direct mode is an explicit user choice.
+Only the Homematic IP integration uses the proxy. Its HTTPX client and WebSocket session are per config entry. The app proxy accepts authenticated CONNECT requests only for Homematic Cloud domains and Cloudflare's egress trace endpoint. Its dedicated unprivileged process is restricted by IPv4/IPv6 firewall rules to the CloudflareWARP interface for public traffic. The app's host port mappings are disabled. The firewall and WARP interface behaviour still require live HAOS leak testing.
 
 ## Development status
 
-See [TODO.md](TODO.md) for completed work, open tasks, and review notes. See [gateway diagnostics design](docs/gateway-diagnostics.md) for the planned reconnect button and diagnostic entities.
+See [TODO.md](TODO.md) for completed work, open tasks, and review notes. See [gateway documentation](apps/warp_gateway/DOCS.md), [proxy transport design](docs/architecture/ADR-0002-integration-transport.md), and [proxy switch design](docs/architecture/ADR-0003-proxy-mode-switch.md) for implementation details.
 
 This project is not affiliated with eQ-3, Homematic IP, Home Assistant, or Cloudflare. Upstream source licenses and copyright notices remain with their respective authors.
