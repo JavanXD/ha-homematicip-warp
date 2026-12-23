@@ -1,0 +1,24 @@
+name: Homematic IP WARP Gateway
+version: "0.1.0-alpha1"
+slug: homematicip_warp_gateway
+description: Isolated Cloudflare WARP tunnel proof of concept for Homematic IP traffic
+url: https://github.com/JavanXD/ha-homematicip-warp
+arch:
+  - aarch64
+  - amd64
+homeassistant: "2026.12.3"
+stage: experimental
+startup: services
+boot: manual
+init: false
+timeout: 60
+backup: cold
+host_network: false
+privileged:
+  - NET_ADMIN
+devices:
+  - /dev/net/tun
+options:
+  accept_tos: false
+schema:
+  accept_tos: bool
