@@ -23,7 +23,7 @@ This file is the source of truth for project progress. Completed items are struc
 
 ## 2. WARP gateway add-on
 
-- [ ] Implement a minimal Home Assistant OS add-on for the WARP tunnel.
+- [ ] Implement and runtime-validate the Home Assistant OS WARP add-on. (Experimental container bootstrap exists; multi-architecture image build and target-device runtime validation are pending.)
 - [ ] Implement a private HTTP CONNECT proxy bound only to the internal add-on network.
 - [ ] Keep WARP tunnel routing isolated from host and other add-on traffic.
 - [ ] Add secure secret/configuration handling and least-privilege container settings.
@@ -79,6 +79,11 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Create a versioned release only after all critical tests pass.
 
 ## Review log
+
+### 2026-12-23: Step 4 review, WARP add-on bootstrap
+- Added an experimental Home Assistant add-on using the official Cloudflare Linux package on Debian 13. It persists registration under `/data/warp`, starts a private D-Bus instance and `warp-svc` under S6 supervision, and requires explicit TOS acceptance.
+- The add-on is manual-start and exposes no host ports. It requests only `NET_ADMIN` and `/dev/net/tun`; `host_network`, host PID, host D-Bus, and full host access remain disabled.
+- Added an amd64/arm64 Docker build workflow. Image build is pending. This is only a WARP tunnel bootstrap: no CONNECT proxy, kill-switch, management API, reconnect button, or sensors exist yet. Do not configure the integration to use it.
 
 ### 2026-12-23: Step 3 review, stable upstream and CI
 - Replaced the moving Home Assistant `dev` branch with stable Core `2026.12.3` and aligned HACS minimum version to `2026.12.3`. The stable integration pins `homematicip==2.23.1`; its exact commit is recorded in `custom_components/homematicip_cloud_warp/upstream.json`.
