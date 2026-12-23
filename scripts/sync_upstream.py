@@ -59,7 +59,7 @@ def sync_integration(
         manifest["name"] = "HomematicIP Cloud WARP"
         manifest["version"] = f"0.1.0-dev.{upstream_sha[:7]}"
         (staged / "manifest.json").write_text(
-            json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n",
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
 
@@ -84,7 +84,7 @@ def sync_integration(
             "custom_domain": DOMAIN,
         }
         (staged / "upstream.json").write_text(
-            json.dumps(metadata, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
         )
 
         # Validate staged output before touching the current destination.
