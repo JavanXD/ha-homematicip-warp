@@ -6,8 +6,8 @@ This file is the source of truth for project progress. Completed items are struc
 
 - [x] Create public monorepo and document the intended traffic-isolation architecture.
 - [x] Bootstrap a mirror of the Home Assistant Homematic IP Cloud integration.
-- [ ] Make upstream sync concurrency-safe and ensure it cannot overwrite project-owned proxy patches.
-- [ ] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift.
+- [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
+- [ ] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. (Unit tests added; awaiting CI pass. Upstream layout drift coverage still outstanding.)
 - [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices.
 - [ ] Pin sync to a recorded upstream commit and use reviewed updates rather than silently tracking an unreviewed moving branch.
 - [ ] Add CI for formatting, linting, typing, unit tests, and Home Assistant integration validation.
@@ -79,6 +79,12 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Create a versioned release only after all critical tests pass.
 
 ## Review log
+
+### 2026-12-23: Step 1 review, sync reliability and CI
+- Added a staging-and-validation path to the upstream sync script. It validates the upstream domain and expected constant before replacing the current mirror, and restores the previous mirror if the final directory swap fails.
+- Added unit tests for successful domain rewriting and preservation of the current destination when upstream input is invalid.
+- Split CI from upstream sync. CI runs on pushes and pull requests; upstream sync runs on schedule or manual dispatch, is serialized, and rebases before pushing rather than force-pushing.
+- Review status: code and tests committed; CI result is pending. The sync overlay mechanism remains an explicit blocker before any custom integration patch is added.
 
 ### 2026-12-23: Initial repository review
 - Confirmed upstream mirror files exist and compile in the first workflow run.
