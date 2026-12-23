@@ -87,7 +87,8 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Unit-test proxy authentication, allowed host/port combinations, suffix confusion and private-IP rejection.
 - [x] Unit-test WARP status parsing, including the Disconnected/Connected substring regression.
 - [x] Run the App metadata, translation, Python compile, shell syntax and dual-architecture Docker build checks. **Review:** amd64 and aarch64 image builds passed on the 0.2.0-alpha1 app commit.
-- [ ] Unit-test management API authentication, cooldown persistence, reconnect serialization and egress result reporting.
+- [x] Unit-test management API bearer authentication, reconnect cooldown enforcement and IP-change result reporting.
+- [ ] Add persistence and concurrent reconnect serialization tests.
 - [ ] Test real HTTP CONNECT success, authentication failure, timeout, malformed requests and TLS verification.
 - [ ] Test WebSocket handshake, proxy failure, reconnect, cancellation and session cleanup.
 - [ ] Prove ordinary Home Assistant traffic does not traverse WARP.
