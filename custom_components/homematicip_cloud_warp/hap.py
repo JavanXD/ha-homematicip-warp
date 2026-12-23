@@ -35,11 +35,9 @@ from homeassistant.helpers.httpx_client import (
 from .const import (
     CONF_API_TOKEN,
     CONF_GATEWAY_HOST,
-    CONF_PROXY_DURATION,
     CONF_PROXY_EXPIRES_AT,
     CONF_USE_WARP_PROXY,
     DEFAULT_GATEWAY_HOST,
-    DEFAULT_PROXY_DURATION,
     DOMAIN,
     HMIPC_AUTHTOKEN,
     HMIPC_HAPID,
@@ -111,7 +109,10 @@ class HomematicipAuth:
         except (HmipcConnectionError, ValueError):
             await self.async_close()
             return False
-        return self.auth is not None
+        if self.auth is None:
+            await self.async_close()
+            return False
+        return True
 
     async def async_close(self) -> None:
         """Close a proxy-bound registration client."""
