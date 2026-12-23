@@ -33,7 +33,7 @@ class SyncIntegrationTests(unittest.TestCase):
         self.temporary.cleanup()
 
     def test_sync_rewrites_domain_and_records_upstream(self) -> None:
-        sync_integration(self.source, self.destination, "abcdef0123456789", self.core_root)
+        sync_integration(self.source, self.destination, "abcdef0123456789", self.core_root, self.root)
 
         manifest = json.loads((self.destination / "manifest.json").read_text())
         metadata = json.loads((self.destination / "upstream.json").read_text())
@@ -53,7 +53,7 @@ class SyncIntegrationTests(unittest.TestCase):
         )
 
         with self.assertRaises(SystemExit):
-            sync_integration(self.source, self.destination, "abcdef0", self.core_root)
+            sync_integration(self.source, self.destination, "abcdef0", self.core_root, self.root)
 
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep me")
 
