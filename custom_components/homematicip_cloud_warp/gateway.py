@@ -28,7 +28,7 @@ def validate_gateway_host(value: str) -> str:
     host = value.strip()
     if host.startswith("[") and host.endswith("]"):
         host = host[1:-1]
-    if not host or len(host) > 253:
+    if not host or len(host) > 253 or "%" in host:
         raise ValueError("Enter a hostname or IP address only")
     try:
         address = ipaddress.ip_address(host)
