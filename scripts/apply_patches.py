@@ -57,7 +57,10 @@ def _prepare_source_overlays(
             raise SystemExit(f"Unsafe or duplicate overlay path: {item}")
         seen.add(item)
 
-        source = (overlay_files / relative).resolve()
+        raw_source = overlay_files / relative
+        if raw_source.is_symlink():
+            raise SystemExit(f"Overlay source must not be a symlink: {item}")
+        source = raw_source.resolve()
         target = (destination / relative).resolve()
         if not source.is_relative_to(overlay_files):
             raise SystemExit(f"Overlay source escapes its directory: {item}")
