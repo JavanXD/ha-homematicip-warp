@@ -88,14 +88,17 @@ async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> N
 
 async def handle_client(reader, writer, token: str) -> None:
     upstream_writer = None
+    tunnel_established = False
     try:
         request_line = await asyncio.wait_for(reader.readline(), timeout=10)
         if len(request_line) > 8192:
             raise ValueError("Request line too long")
         try:
-            method, authority, _version = request_line.decode("ascii").strip().split()
+            method, authority, version = request_line.decode("ascii").strip().split()
         except (UnicodeDecodeError, ValueError):
-            method, authority = "", ""
+            method, authority, version = "", "", ""
+        if version not in {"HTTP/1.0", "HTTP/1.1"}:
+            raise ValueError("Unsupported HTTP version")
         headers = {}
         total = len(request_line)
         while True:
@@ -128,6 +131,7 @@ async def handle_client(reader, writer, token: str) -> None:
         )
         writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
         await writer.drain()
+        tunnel_established = True
         down = asyncio.create_task(_pipe(upstream_reader, writer))
         up = asyncio.create_task(_pipe(reader, upstream_writer))
         done, pending = await asyncio.wait({down, up}, return_when=asyncio.FIRST_COMPLETED)
@@ -138,7 +142,7 @@ async def handle_client(reader, writer, token: str) -> None:
             task.result()
     except (asyncio.TimeoutError, OSError, ValueError) as err:
         _LOGGER.debug("CONNECT request rejected: %s", type(err).__name__)
-        if not writer.is_closing():
+        if not tunnel_established and not writer.is_closing():
             try:
                 writer.write(b"HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n")
                 await writer.drain()
@@ -147,7 +151,10 @@ async def handle_client(reader, writer, token: str) -> None:
     finally:
         if upstream_writer is not None:
             upstream_writer.close()
-            await upstream_writer.wait_closed()
+            try:
+                await upstream_writer.wait_closed()
+            except OSError:
+                pass
         writer.close()
         try:
             await writer.wait_closed()
