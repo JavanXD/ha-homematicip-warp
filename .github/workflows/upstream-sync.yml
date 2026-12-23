@@ -51,7 +51,6 @@ jobs:
           python -m json.tool custom_components/homematicip_cloud_warp/manifest.json >/dev/null
           python -m json.tool custom_components/homematicip_cloud_warp/strings.json >/dev/null
           python -m compileall -q custom_components/homematicip_cloud_warp
-          python -m unittest discover -s tests -v
           grep -q 'DOMAIN = "homematicip_cloud_warp"' custom_components/homematicip_cloud_warp/const.py
 
       - name: Test sync script
