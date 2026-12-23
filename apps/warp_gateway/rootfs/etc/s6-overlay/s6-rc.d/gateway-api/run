@@ -1,0 +1,6 @@
+#!/command/with-contenv bashio
+set -Eeuo pipefail
+while [[ ! -s /run/gateway/api_token ]]; do
+  sleep 1
+done
+exec python3 /app/gateway_api.py

@@ -1,0 +1,63 @@
+#!/command/with-contenv bashio
+set -Eeuo pipefail
+
+WARP_INTERFACE="CloudflareWARP"
+GATEWAY_UID="10001"
+GATEWAY_CHAIN="HMIP_WARP_PROXY_OUT"
+TOKEN="$(bashio::config 'api_token')"
+
+if [[ ${#TOKEN} -lt 32 ]]; then
+  bashio::log.error "api_token must contain at least 32 characters."
+  exit 1
+fi
+if ! ip link show "$WARP_INTERFACE" >/dev/null 2>&1; then
+  bashio::log.error "CloudflareWARP interface is missing; refusing to start proxy."
+  exit 1
+fi
+
+install -d -m 0750 /run/gateway
+printf '%s' "$TOKEN" > /run/gateway/api_token
+chown root:gateway /run/gateway/api_token
+chmod 0640 /run/gateway/api_token
+
+apply_firewall() {
+  iptables -N "$GATEWAY_CHAIN" 2>/dev/null || true
+  iptables -F "$GATEWAY_CHAIN"
+  iptables -A "$GATEWAY_CHAIN" -o lo -j ACCEPT
+  iptables -A "$GATEWAY_CHAIN" -o "$WARP_INTERFACE" -j ACCEPT
+  iptables -A "$GATEWAY_CHAIN" -p udp --dport 53 -j REJECT
+  iptables -A "$GATEWAY_CHAIN" -p tcp --dport 53 -j REJECT
+  for subnet in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
+    iptables -A "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT
+  done
+  iptables -A "$GATEWAY_CHAIN" -j REJECT
+  iptables -C OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN" 2>/dev/null \
+    || iptables -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
+
+  ip6tables -N "$GATEWAY_CHAIN" 2>/dev/null || true
+  ip6tables -F "$GATEWAY_CHAIN"
+  ip6tables -A "$GATEWAY_CHAIN" -o lo -j ACCEPT
+  ip6tables -A "$GATEWAY_CHAIN" -o "$WARP_INTERFACE" -j ACCEPT
+  ip6tables -A "$GATEWAY_CHAIN" -p udp --dport 53 -j REJECT
+  ip6tables -A "$GATEWAY_CHAIN" -p tcp --dport 53 -j REJECT
+  ip6tables -A "$GATEWAY_CHAIN" -d fc00::/7 -j ACCEPT
+  ip6tables -A "$GATEWAY_CHAIN" -d fe80::/10 -j ACCEPT
+  ip6tables -A "$GATEWAY_CHAIN" -j REJECT
+  ip6tables -C OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN" 2>/dev/null \
+    || ip6tables -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
+}
+
+apply_firewall
+bashio::log.info "Fail-closed egress rules installed for the unprivileged proxy UID."
+s6-setuidgid gateway python3 /app/gateway_proxy.py &
+PROXY_PID=$!
+cleanup() {
+  kill "$PROXY_PID" 2>/dev/null || true
+  wait "$PROXY_PID" 2>/dev/null || true
+}
+trap cleanup EXIT TERM INT
+while kill -0 "$PROXY_PID" 2>/dev/null; do
+  sleep 5
+  apply_firewall
+done
+wait "$PROXY_PID"
