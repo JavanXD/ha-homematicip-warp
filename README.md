@@ -27,7 +27,7 @@ Use the **Add repository** button above. After adding the repository, open **Set
 
 The HACS button opens the custom repository dialog. The integration is a separate copy of the upstream Homematic IP Cloud integration and is not yet ready to proxy traffic.
 
-## Planned proxy mode switch
+## Planned Use WARP proxy switch
 
 A switch entity in Home Assistant will control the route used by this integration:
 
