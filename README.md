@@ -29,6 +29,8 @@ First use **Add repository**. Once the repository has been added and the app sto
 - [App documentation](apps/warp_gateway/DOCS.md)
 - [App changelog](apps/warp_gateway/CHANGELOG.md)
 
+The app currently builds from its Dockerfile on the Home Assistant host. Prebuilt GHCR images will be published after HAOS runtime and fail-closed tests pass.
+
 ### HACS custom integration
 
 The HACS button opens the custom repository dialog. The integration is based on a pinned upstream Homematic IP Cloud release and adds a per-config-entry WARP transport.
