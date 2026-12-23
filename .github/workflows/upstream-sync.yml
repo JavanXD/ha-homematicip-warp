@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: home-assistant/core
-          ref: dev
+          ref: 2026.12.3
           path: upstream/core
           fetch-depth: 1
           filter: blob:none
@@ -40,7 +40,8 @@ jobs:
             --source upstream/core/homeassistant/components/homematicip_cloud \
             --destination custom_components/homematicip_cloud_warp \
             --core-root upstream/core \
-            --upstream-sha "$(git -C upstream/core rev-parse HEAD)"
+            --upstream-sha "$(git -C upstream/core rev-parse HEAD)" \\
+            --upstream-ref "2026.12.3"
 
       - name: Apply project-owned overlays
         run: python scripts/apply_patches.py
