@@ -324,7 +324,7 @@ class WarpTunnelConnectedBinarySensor(BinarySensorEntity):
     """Whether the Cloudflare WARP tunnel is connected."""
 
     _attr_has_entity_name = False
-    _attr_name = "WARP tunnel connected"
+    _attr_translation_key = "warp_connected"
     _attr_icon = "mdi:vpn"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -362,7 +362,7 @@ class WarpProxyHealthyBinarySensor(BinarySensorEntity):
     """Whether the WARP proxy currently has verified Cloudflare egress."""
 
     _attr_has_entity_name = False
-    _attr_name = "WARP proxy healthy"
+    _attr_translation_key = "warp_proxy_healthy"
     _attr_icon = "mdi:shield-check"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -400,7 +400,7 @@ class WarpLastReconnectIpChangedBinarySensor(BinarySensorEntity):
     """Whether the last WARP reconnect produced a different egress IP."""
 
     _attr_has_entity_name = False
-    _attr_name = "WARP egress IP changed"
+    _attr_translation_key = "warp_ip_changed"
     _attr_icon = "mdi:ip-network"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -438,7 +438,7 @@ class WarpProxySelectedBinarySensor(BinarySensorEntity):
     """Whether this config entry currently selects WARP instead of direct access."""
 
     _attr_has_entity_name = False
-    _attr_name = "Homematic IP using WARP"
+    _attr_translation_key = "warp_proxy_selected"
     _attr_icon = "mdi:vpn"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
