@@ -20,7 +20,7 @@ def main() -> int:
 
     if config["slug"] != "homematicip_warp_gateway":
         raise SystemExit("Unexpected App slug.")
-    if config["version"] != "0.1.0-alpha1":
+    if config["version"] != "0.2.0-alpha1":
         raise SystemExit("Unexpected App version.")
     if config["homeassistant"] != "2026.12.3":
         raise SystemExit("App minimum Core version is not the verified stable release.")
@@ -28,6 +28,12 @@ def main() -> int:
         raise SystemExit("Unexpected App architecture list.")
     if config.get("host_network", False):
         raise SystemExit("The WARP App must not use host networking.")
+    if config.get("boot") != "auto":
+        raise SystemExit("The WARP App must start automatically after installation.")
+    if config.get("ports") != {"8080/tcp": None, "8765/tcp": None}:
+        raise SystemExit("Gateway ports must remain unpublished on the host.")
+    if config.get("schema", {}).get("api_token") != "password":
+        raise SystemExit("A required password-style API token must be configured.")
     if "NET_ADMIN" not in config.get("privileged", []):
         raise SystemExit("NET_ADMIN must be explicitly declared.")
     if "/dev/net/tun" not in config.get("devices", []):
@@ -53,6 +59,13 @@ def main() -> int:
     for translation in (APP / "translations").glob("*.yaml"):
         if not isinstance(yaml.safe_load(translation.read_text(encoding="utf-8")), dict):
             raise SystemExit(f"Invalid translation file: {translation}")
+
+    dockerfile = (APP / "Dockerfile").read_text(encoding="utf-8")
+    if "cloudflare-mesh" not in dockerfile:
+        raise SystemExit("The headless Cloudflare Mesh package must be used.")
+    for label in ('io.hass.version=', 'io.hass.type="app"', 'io.hass.arch='):
+        if label not in dockerfile:
+            raise SystemExit(f"Missing Home Assistant image label: {label}")
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "supervisor_add_addon_repository.svg" not in readme:
