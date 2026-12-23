@@ -1,6 +1,7 @@
 """Validate the public Home Assistant App metadata and presentation."""
 
 from pathlib import Path
+import struct
 import sys
 
 import yaml
@@ -37,6 +38,21 @@ def main() -> int:
     for filename in ("README.md", "DOCS.md", "CHANGELOG.md", "icon.png", "logo.png"):
         if not (APP / filename).is_file():
             raise SystemExit(f"Missing App presentation file: {filename}")
+
+    expected_dimensions = {"icon.png": (128, 128), "logo.png": (250, 100)}
+    for filename, dimensions in expected_dimensions.items():
+        png = (APP / filename).read_bytes()
+        if png[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+            raise SystemExit(f"{filename} is not a PNG file.")
+        actual = struct.unpack(">II", png[16:24])
+        if actual != dimensions:
+            raise SystemExit(
+                f"{filename} dimensions are {actual}, expected {dimensions}."
+            )
+
+    for translation in (APP / "translations").glob("*.yaml"):
+        if not isinstance(yaml.safe_load(translation.read_text(encoding="utf-8")), dict):
+            raise SystemExit(f"Invalid translation file: {translation}")
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "supervisor_add_addon_repository.svg" not in readme:
