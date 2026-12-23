@@ -43,7 +43,7 @@ def main() -> int:
         raise SystemExit("Missing official My Home Assistant repository badge.")
     if "hacs_repository.svg" not in readme:
         raise SystemExit("Missing HACS repository badge.")
-    if "ADR-0003" not in readme and "Use WARP proxy" not in readme:
+    if "Use WARP proxy" not in readme:
         raise SystemExit("Missing proxy mode switch documentation.")
 
     if (ROOT / "addons" / "warp_gateway").exists():
