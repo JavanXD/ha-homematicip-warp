@@ -56,7 +56,7 @@ This file is the source of truth for project progress. Completed items are struc
 
 ## 4. Homematic IP custom integration
 
-- [x] Add a durable overlay/patch mechanism applied after every upstream sync. **Review:** Unified diffs live outside the generated integration directory, are checked as a group, and fail closed when upstream context changes.
+- [x] Add a durable overlay/patch mechanism applied after every upstream sync. **Review:** Project-owned source overlays live outside the generated integration directory, are pinned to the exact upstream commit, and fail closed when the upstream baseline changes.
 - [x] Add per-config-entry gateway hostname and API token configuration. Existing entries default to direct mode.
 - [x] Route initial lookup, registration and REST requests through a dedicated HTTPX2 client when WARP mode is enabled.
 - [x] Route WebSocket connections and recovery URL lookups through the same proxy.
