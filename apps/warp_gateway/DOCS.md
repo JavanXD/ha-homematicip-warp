@@ -66,14 +66,14 @@ Disconnects and reconnects the WARP client, waits up to 60 seconds, and probes t
 
 The API does not expose arbitrary shell commands or a generic proxy configuration endpoint.
 
-## Planned Home Assistant controls
+## Home Assistant controls
 
-The custom integration will expose these controls per Homematic IP config entry:
+The custom integration exposes these controls per Homematic IP config entry:
 
 - **Use WARP proxy** switch. Off means direct Homematic IP Cloud traffic; On means proxy-only with no direct fallback.
 - **Proxy duration** number. Default 60 minutes; 0 disables automatic expiry.
 - When the switch is turned on with a non-zero duration, it automatically returns to direct mode when the timer expires. The remaining time and expiry timestamp will be visible as sensors.
-- **Reconnect WARP** button and diagnostics for WARP state, proxy health, egress IPv4/IPv6, country, colo, latency, last reconnect, IP-change result, and cooldown.
+- **Reconnect WARP** button and diagnostics for WARP state, proxy health, egress IP, country, colo, latency, last reconnect, IP-change result, and cooldown.
 
 These Home Assistant entities are implemented in the custom integration. Their runtime behaviour and timer recovery still require end-to-end HAOS testing.
 
