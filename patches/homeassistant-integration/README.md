@@ -1,14 +1,14 @@
 # Home Assistant integration overlays
 
-Place project-owned unified diff files in this directory. The upstream sync replaces the generated mirror directory, then `scripts/apply_patches.py` applies these diffs.
+The upstream sync replaces the generated integration directory. Project-owned changes are preserved in the adjacent files directory and applied by scripts/apply_patches.py after every sync.
 
-Rules:
+## Overlay contract
 
-- Keep each patch narrowly scoped and named in deterministic order, for example `0001-proxy-transport.patch`.
-- Never edit generated files in `custom_components/homematicip_cloud_warp/` directly as the only source of a change.
-- Every patch must apply cleanly to the freshly synchronized upstream source. If upstream changes conflict, CI must fail and require a human review.
-- Keep patches and their tests in the same commit.
-- Do not use fuzzy patching or force application.
-- Prefer one patch per logical concern and avoid overlapping hunks.
+- files/ contains the complete reviewed source for files that differ from upstream or are newly added.
+- overlay.json pins the overlay to the exact Home Assistant Core repository, ref, and commit.
+- apply_patches.py verifies the upstream.json metadata written by sync_upstream.py before copying any file.
+- If the upstream commit changes, overlay application fails closed. Review the new upstream code and deliberately update the overlay source and pin.
+- File paths must remain inside custom_components/homematicip_cloud_warp. Symlinks and path traversal are rejected.
+- Optional narrow unified diff files (*.patch) are still supported and are checked as a group before application.
 
-No integration patch has been added yet. The proxy transport implementation is blocked on the reviewed transport design and tests.
+Do not edit generated integration files as the only source of a change. Update the source overlay and generated mirror together, then run CI.
