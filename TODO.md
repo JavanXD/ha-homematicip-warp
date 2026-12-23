@@ -20,7 +20,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Add a HACS custom-repository button to the root README.
 - [x] Pin app minimum Core version to 2026.12.3, the latest stable Core verified on 2026-12-23.
 - [x] Add official-format 128×128 PNG app icon. **Review:** PNG asset committed and app validator checks its presence.
-- [ ] Add official-format PNG logo.
+- [x] Add official-format 250×100 PNG app logo. **Review:** PNG asset committed and app validator checks its presence.
 - [x] Add English and German translations for the app configuration option.
 - [ ] Review AppArmor profile and security rating on a real HAOS host.
 - [ ] Validate the app manifest against the current Supervisor schema and test install on HAOS.
