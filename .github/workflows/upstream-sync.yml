@@ -1,0 +1,61 @@
+name: Upstream sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * *"
+  push:
+    paths:
+      - "scripts/sync_upstream.py"
+      - ".github/workflows/upstream-sync.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check out Home Assistant Core
+        uses: actions/checkout@v4
+        with:
+          repository: home-assistant/core
+          ref: dev
+          path: upstream/core
+          fetch-depth: 1
+
+      - name: Synchronise integration
+        run: |
+          python scripts/sync_upstream.py \
+            --source upstream/core/homeassistant/components/homematicip_cloud \
+            --destination custom_components/homematicip_cloud_warp \
+            --core-root upstream/core \
+            --upstream-sha "$(git -C upstream/core rev-parse HEAD)"
+
+      - name: Validate mirrored integration
+        run: |
+          python -m json.tool custom_components/homematicip_cloud_warp/manifest.json >/dev/null
+          python -m json.tool custom_components/homematicip_cloud_warp/strings.json >/dev/null
+          python -m compileall -q custom_components/homematicip_cloud_warp
+          grep -q 'DOMAIN = "homematicip_cloud_warp"' custom_components/homematicip_cloud_warp/const.py
+
+      - name: Commit upstream changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add custom_components/homematicip_cloud_warp LICENSES
+          if git diff --cached --quiet; then
+            echo "No upstream changes."
+            exit 0
+          fi
+          git commit -m "chore: sync Homematic IP integration from Home Assistant Core"
+          git push
