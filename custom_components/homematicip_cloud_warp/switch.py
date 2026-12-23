@@ -34,14 +34,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up the HomematicIP switch from a config entry."""
     hap = config_entry.runtime_data
-    entities: list[SwitchEntity] = [
-        WarpProxySwitch(hap),
-        *[
+    entities: list[SwitchEntity] = [WarpProxySwitch(hap)]
+    entities.extend(
         HomematicipGroupSwitch(hap, group)
         for group in hap.home.groups
         if isinstance(group, (ExtendedLinkedSwitchingGroup, SwitchingGroup))
-        ],
-    ]
+    )
     for device in hap.home.devices:
         device_type = getattr(device, "deviceType", None)
         if device_type in LIGHT_OWNED_DEVICE_TYPES:
