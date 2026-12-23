@@ -9,10 +9,22 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
 - [x] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. **Review:** CI passed on Python 3.14. Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation.
 - [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices.
-- [ ] Pin sync to a recorded upstream commit and use reviewed updates rather than silently tracking an unreviewed moving branch.
+- [x] Pin sync to stable Home Assistant Core 2026.12.3 and record the exact upstream commit. **Review:** Confirmed against the official stable channel manifest; Raspberry Pi 5 64-bit and default stable both report 2026.12.3.
 - [ ] Add CI for formatting, linting, typing, unit tests, and Home Assistant integration validation.
 
-## 1. Architecture and threat model
+## 1. Current Home Assistant Apps presentation
+
+- [x] Migrate the WARP container from the legacy addons folder to apps/warp_gateway.
+- [x] Add app-level README.md, DOCS.md, and CHANGELOG.md.
+- [x] Add the official My Home Assistant repository-add badge to the root README.
+- [x] Add a HACS custom-repository button to the root README.
+- [x] Pin app minimum Core version to 2026.12.3, the latest stable Core verified on 2026-12-23.
+- [ ] Add official-format PNG app icon and logo.
+- [ ] Add app translations and review AppArmor profile/security rating.
+- [ ] Validate the app manifest against the current Supervisor schema and test install on HAOS.
+- [ ] Publish a multi-architecture GHCR image and release workflow after runtime validation.
+
+## 2. Architecture and threat model
 
 - [x] Specify gateway reconnect and diagnostic entity requirements.
 - [x] Review Cloudflare's official Linux package, ARM64 support, and client-mode documentation. **Review:** Local proxy mode is rejected because Cloudflare documents a 10-second request timeout; container-specific WARP routing still requires an ARM64 proof of concept.
@@ -21,7 +33,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Decide add-on networking model and prove the proxy is reachable only from the intended Home Assistant network.
 - [ ] Define fail-closed behaviour and ensure no direct fallback is possible when proxy mode is enabled.
 
-## 2. WARP gateway add-on
+## 3. WARP Home Assistant App
 
 - [ ] Implement and runtime-validate the Home Assistant OS WARP add-on. (Experimental container bootstrap exists; multi-architecture image build and target-device runtime validation are pending.)
 - [ ] Implement a private HTTP CONNECT proxy bound only to the internal add-on network.
@@ -34,20 +46,21 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Verify post-reconnect egress IP and distinguish changed IP from unchanged IP.
 - [ ] Add structured, redacted logs and safe shutdown behaviour.
 
-## 3. Homematic IP custom integration
+## 4. Homematic IP custom integration
 
 - [x] Add a durable overlay/patch mechanism applied after every upstream sync. **Review:** Unified diffs live outside the generated integration directory, are checked as a group, and fail closed when upstream context changes. CI and upstream sync both apply the overlays.
-- [ ] Add per-config-entry proxy configuration, defaulting to disabled for backwards compatibility.
+- [ ] Add per-config-entry proxy endpoint and credentials configuration, defaulting to direct mode.
 - [ ] Route REST and registration requests through the proxy using a dedicated client, not Home Assistant's global HTTP client.
 - [ ] Route WebSocket connections through the same proxy, including reconnects.
 - [ ] Ensure DNS, IPv4, IPv6, TLS verification, timeouts, and cancellation behave correctly.
 - [ ] Fail closed on proxy errors when proxy mode is enabled.
 - [ ] Avoid changing upstream throttling/retry semantics or adding automatic WARP reconnect loops.
 - [ ] Add config flow options and translations for gateway proxy URL and authentication.
+- [ ] Implement the per-config-entry **Use WARP proxy** switch as specified in ADR-0003. Off means direct Cloud access; On means proxy-only with fail-closed behaviour.
 - [ ] Add diagnostics entities and a reconnect button with operation status feedback.
 - [ ] Add safe migration and preserve existing config entries/entity IDs where feasible.
 
-## 4. Home Assistant entities and diagnostics
+## 5. Home Assistant entities and diagnostics
 
 - [ ] Add WARP tunnel connected binary sensor.
 - [ ] Add proxy healthy binary sensor and gateway status sensor.
@@ -57,7 +70,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Add proxy request/error counters only if they can be measured accurately without logging sensitive traffic.
 - [ ] Exclude credentials, auth tokens, full URLs, and private identifiers from diagnostics.
 
-## 5. Tests and security validation
+## 6. Tests and security validation
 
 - [ ] Unit-test gateway API authentication, constant-time secret comparison, rate limits, and reconnect serialization.
 - [ ] Test HTTP CONNECT success, proxy refusal, timeout, malformed responses, and TLS verification.
@@ -68,7 +81,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Test add-on restart, WARP process crash, network loss, DNS failure, and recovery.
 - [ ] Run HA config-flow, entity-registry, diagnostics, and unload/reload tests.
 
-## 6. Documentation and release
+## 7. Documentation and release
 
 - [ ] Write installation and rollback instructions.
 - [ ] Document Cloudflare account/device registration prerequisites and limitations.
@@ -79,6 +92,15 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Create a versioned release only after all critical tests pass.
 
 ## Review log
+
+### 2026-12-23: Step 5 review, current Apps standards and proxy switch
+- Reviewed the current Home Assistant Apps documentation for repository layout, app configuration, app presentation, publishing, and stable versions.
+- Verified stable Core 2026.12.3 for Raspberry Pi 5 64-bit and the default stable channel using the official stable version manifest. 2026.12.4 is still an unreleased milestone on this date.
+- Moved the app to apps/warp_gateway and added app README, DOCS, and CHANGELOG. Added official My Home Assistant repository-add and HACS repository buttons to the root README.
+- Added ADR-0003: per-config-entry Use WARP proxy switch. Off = direct Homematic IP Cloud; On = proxy-only with fail-closed behaviour; default Off. Direct Cloud access is explicitly not local Access Point access.
+- Review: presentation and repository layout migrated. PNG icon/logo, translations, AppArmor review, Supervisor schema validation, CI rerun, and live HAOS installation remain open. No proxy or switch implementation is claimed yet.
+
+
 
 ### 2026-12-23: Step 4 review, WARP add-on bootstrap
 - Added an experimental Home Assistant add-on using the official Cloudflare Linux package on Debian 13. It persists registration under `/data/warp`, starts a private D-Bus instance and `warp-svc` under S6 supervision, and requires explicit TOS acceptance.
