@@ -112,6 +112,7 @@ class SyncIntegrationTests(unittest.TestCase):
                 self.source,
                 self.destination,
                 "abcdef0",
+                "2026.12.3",
                 self.core_root,
                 self.root,
             )
