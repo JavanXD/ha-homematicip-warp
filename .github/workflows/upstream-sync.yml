@@ -32,6 +32,11 @@ jobs:
           ref: dev
           path: upstream/core
           fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            LICENSE
+            homeassistant/components/homematicip_cloud
+          sparse-checkout-cone-mode: true
 
       - name: Synchronise integration
         run: |
