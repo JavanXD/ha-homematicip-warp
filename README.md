@@ -14,7 +14,7 @@ An experimental Home Assistant OS add-on and HACS custom integration that routes
 - `patches/homeassistant-integration/`: durable project-owned unified diffs, reapplied after every upstream sync.
 - `scripts/apply_patches.py`: checks all overlays before applying them, and fails closed if upstream changes invalidate a patch.
 - `docs/gateway-diagnostics.md`: planned gateway reconnect button, status sensors, egress diagnostics, and local API security requirements.
-- `.github/workflows/upstream-sync.yml`: scheduled and manual upstream synchronisation with validation.
+- `.github/workflows/upstream-sync.yml`: scheduled and manual synchronisation pinned to Home Assistant Core 2026.12.3, with validation.
 
 ## Traffic model
 
@@ -24,7 +24,7 @@ The integration must fail closed when proxy mode is enabled: it must not silentl
 
 ## Upstream sources
 
-- Home Assistant Core: https://github.com/home-assistant/core/tree/dev/homeassistant/components/homematicip_cloud
+- Home Assistant Core: https://github.com/home-assistant/core/tree/2026.12.3/homeassistant/components/homematicip_cloud
 - Homematic IP Python library: https://github.com/hahn-th/homematicip-rest-api
 
 The upstream integration and library are licensed by their respective maintainers. Their licenses and copyright notices must be retained in mirrored files. This project is not affiliated with eQ-3, Homematic IP, Home Assistant, or Cloudflare.
