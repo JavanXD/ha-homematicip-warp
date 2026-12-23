@@ -26,6 +26,31 @@ jobs:
         with:
           python-version: "3.14"
 
+      - name: Check out pinned Home Assistant Core
+        uses: actions/checkout@v4
+        with:
+          repository: home-assistant/core
+          ref: 2026.12.3
+          path: upstream/core
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            LICENSE
+            homeassistant/components/homematicip_cloud
+          sparse-checkout-cone-mode: true
+
+      - name: Synchronise pinned integration
+        run: |
+          python scripts/sync_upstream.py \\
+            --source upstream/core/homeassistant/components/homematicip_cloud \\
+            --destination custom_components/homematicip_cloud_warp \\
+            --core-root upstream/core \\
+            --upstream-sha "$(git -C upstream/core rev-parse HEAD)" \\
+            --upstream-ref "2026.12.3"
+
+      - name: Apply integration overlays
+        run: python scripts/apply_patches.py
+
       - name: Install YAML validator
         run: python -m pip install PyYAML
 
@@ -51,9 +76,6 @@ jobs:
           python -m json.tool hacs.json >/dev/null
           python -m json.tool custom_components/homematicip_cloud_warp/manifest.json >/dev/null
           python -m json.tool custom_components/homematicip_cloud_warp/strings.json >/dev/null
-
-      - name: Apply integration overlays
-        run: python scripts/apply_patches.py
 
       - name: Compile Python
         run: python -m compileall -q scripts tests custom_components/homematicip_cloud_warp
