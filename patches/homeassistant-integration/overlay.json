@@ -1,0 +1,20 @@
+{
+  "repository": "home-assistant/core",
+  "upstream_ref": "2026.12.3",
+  "upstream_commit": "88cf139e2cae5a6b00e7c4ee747b0cf28178b572",
+  "destination": "custom_components/homematicip_cloud_warp",
+  "files": [
+    "const.py",
+    "hap.py",
+    "config_flow.py",
+    "switch.py",
+    "button.py",
+    "binary_sensor.py",
+    "sensor.py",
+    "diagnostics.py",
+    "strings.json",
+    "gateway.py",
+    "proxy_transport.py",
+    "number.py"
+  ]
+}
