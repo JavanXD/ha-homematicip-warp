@@ -31,8 +31,8 @@ apply_firewall() {
     iptables -A "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT
   done
   iptables -A "$GATEWAY_CHAIN" -j REJECT
-  iptables -C OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN" 2>/dev/null \
-    || iptables -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
+  iptables -D OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN" 2>/dev/null || true
+  iptables -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
 
   ip6tables -N "$GATEWAY_CHAIN" 2>/dev/null || true
   ip6tables -F "$GATEWAY_CHAIN"
@@ -43,8 +43,8 @@ apply_firewall() {
   ip6tables -A "$GATEWAY_CHAIN" -d fc00::/7 -j ACCEPT
   ip6tables -A "$GATEWAY_CHAIN" -d fe80::/10 -j ACCEPT
   ip6tables -A "$GATEWAY_CHAIN" -j REJECT
-  ip6tables -C OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN" 2>/dev/null \
-    || ip6tables -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
+  ip6tables -D OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN" 2>/dev/null || true
+  ip6tables -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
 }
 
 apply_firewall
