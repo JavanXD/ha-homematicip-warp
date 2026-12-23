@@ -71,7 +71,10 @@ async def _open_public_target(host: str, port: int):
         if not ipaddress.ip_address(address[0]).is_global:
             continue
         try:
-            return await asyncio.open_connection(address[0], port, family=family)
+            return await asyncio.wait_for(
+                asyncio.open_connection(address[0], port, family=family),
+                timeout=15,
+            )
         except OSError as err:
             last_error = err
     raise OSError("No public destination address could be reached") from last_error
