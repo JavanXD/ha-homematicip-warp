@@ -29,71 +29,95 @@ This file is the source of truth for project progress. Completed items are struc
 ## 2. Architecture and threat model
 
 - [x] Specify gateway reconnect and diagnostic entity requirements.
-- [x] Review Cloudflare's official Linux package, ARM64 support, and client-mode documentation. **Review:** Local proxy mode is rejected because Cloudflare documents a 10-second request timeout; container-specific WARP routing still requires an ARM64 proof of concept.
-- [x] Review the exact Homematic IP transport implementation, including REST, WebSocket, registration, and reconnect paths. **Review:** REST uses injected HTTPX2; WebSocket creates its own aiohttp session; recovery host lookup can use a separate direct client. All three require per-entry proxy handling.
-- [ ] Write threat model: trust boundaries, API authentication, secrets, exposed ports, DNS, IPv4/IPv6, and failure modes.
-- [ ] Decide App networking model and prove the proxy is reachable only from the intended Home Assistant network.
-- [ ] Define fail-closed behaviour and ensure no direct fallback is possible when proxy mode is enabled.
+- [x] Review Cloudflare's official Linux package, ARM64 support, and client-mode documentation. **Review:** Cloudflare's headless client is used; local proxy mode is not used.
+- [x] Review the exact Homematic IP transport implementation, including REST, WebSocket, registration, and reconnect paths. **Review:** REST and initial/recovery lookup use the dedicated HTTPX2 client; WebSocket uses a per-entry aiohttp proxy adapter.
+- [x] Document trust boundaries, secrets, exposed ports, DNS, IPv4/IPv6, and failure modes in ADR-0004.
+- [x] Keep proxy transport per config entry. No global HTTP client mutation, environment proxy, host route, or host DNS changes.
+- [ ] Prove the proxy is reachable only from the intended Home Assistant app network on HAOS.
+- [ ] Prove fail-closed behaviour with packet captures for IPv4, IPv6, DNS, WARP disconnect and process crash.
 
 ## 3. WARP Home Assistant App
 
-- [ ] Implement and runtime-validate the Home Assistant WARP App. (Experimental container bootstrap exists; multi-architecture image build and target-device runtime validation are pending.)
-- [ ] Implement a private HTTP CONNECT proxy bound only to the internal add-on network.
-- [ ] Keep WARP tunnel routing isolated from host and other add-on traffic.
-- [ ] Add secure secret/configuration handling and least-privilege container settings.
-- [ ] Add health checks for tunnel state, proxy readiness, and real proxied egress.
-- [ ] Implement authenticated local status API: read-only `GET /api/v1/status`.
-- [ ] Implement authenticated reconnect API: `POST /api/v1/reconnect`, no arbitrary command execution.
-- [ ] Serialize reconnect operations and enforce cooldown/rate limits.
-- [ ] Verify post-reconnect egress IP and distinguish changed IP from unchanged IP.
-- [ ] Add structured, redacted logs and safe shutdown behaviour.
+- [x] Implement isolated Cloudflare headless client bootstrap using cloudflare-mesh.
+- [x] Implement authenticated HTTP CONNECT proxy with Homematic host/port allowlist.
+- [x] Add an unprivileged proxy UID and IPv4/IPv6 owner-based egress firewall.
+- [x] Keep host networking disabled and app host-port mappings unpublished.
+- [x] Add private API token handling and app-private WARP registration storage.
+- [x] Add authenticated GET /api/v1/status with WARP state, proxy health, egress IP, country, colo and latency.
+- [x] Add authenticated POST /api/v1/reconnect with serialized operations and five-minute cooldown.
+- [x] Verify egress after reconnect and explicitly report whether the observed IP changed.
+- [x] Build app images successfully for amd64 and aarch64 in GitHub Actions. **Review:** Image build success only; no HAOS runtime or packet-capture validation yet.
+- [ ] Install and test the app on HAOS Raspberry Pi 5.
+- [ ] Validate WARP daemon, D-Bus, CloudflareWARP interface and local WARP DNS stub on-device.
+- [ ] Verify app-to-app hostname resolution from Home Assistant Core.
+- [ ] Review AppArmor profile and Supervisor security rating on a real HAOS host.
+- [ ] Complete packet-capture tests proving no IPv4, IPv6 or DNS leakage when WARP is disconnected.
+- [ ] Publish a multi-architecture GHCR image and release workflow only after runtime validation.
 
 ## 4. Homematic IP custom integration
 
-- [x] Add a durable overlay/patch mechanism applied after every upstream sync. **Review:** Unified diffs live outside the generated integration directory, are checked as a group, and fail closed when upstream context changes. CI and upstream sync both apply the overlays.
-- [ ] Add per-config-entry proxy endpoint and credentials configuration, defaulting to direct mode.
-- [ ] Route REST and registration requests through the proxy using a dedicated client, not Home Assistant's global HTTP client.
-- [ ] Route WebSocket connections through the same proxy, including reconnects.
-- [ ] Ensure DNS, IPv4, IPv6, TLS verification, timeouts, and cancellation behave correctly.
-- [ ] Fail closed on proxy errors when proxy mode is enabled.
-- [ ] Avoid changing upstream throttling/retry semantics or adding automatic WARP reconnect loops.
-- [ ] Add config flow options and translations for gateway proxy URL and authentication.
-- [ ] Implement the per-config-entry **Use WARP proxy** switch as specified in ADR-0003. Off means direct Cloud access; On means proxy-only with fail-closed behaviour.
-- [ ] Add diagnostics entities and a reconnect button with operation status feedback.
-- [ ] Add safe migration and preserve existing config entries/entity IDs where feasible.
+- [x] Add a durable overlay/patch mechanism applied after every upstream sync. **Review:** Unified diffs live outside the generated integration directory, are checked as a group, and fail closed when upstream context changes.
+- [x] Add per-config-entry gateway hostname and API token configuration. Existing entries default to direct mode.
+- [x] Route initial lookup, registration and REST requests through a dedicated HTTPX2 client when WARP mode is enabled.
+- [x] Route WebSocket connections and recovery URL lookups through the same proxy.
+- [x] Keep TLS verification enabled and preserve Home Assistant HTTPX defaults through create_async_httpx_client.
+- [x] Fail closed when WARP mode is enabled. No automatic direct fallback is implemented.
+- [x] Add English entity/configuration translations and an options flow.
+- [x] Implement the per-config-entry Use WARP proxy switch. Off selects direct Homematic IP Cloud; On selects proxy-only.
+- [x] Add temporary proxy mode with a configurable duration. Default 60 minutes; 0 means no automatic expiry. Expiry is persisted and restored after restart.
+- [x] Add a Reconnect WARP button and status entities.
+- [ ] Test config flow, reauthentication, REST, WebSocket, recovery lookup, unload/reload and session cleanup against HA Core 2026.12.3.
+- [ ] Verify app hostname and token configuration on the target HAOS installation.
+- [ ] Test timer persistence, manual Off, persistent mode, rapid toggles and restart behaviour.
 
 ## 5. Home Assistant entities and diagnostics
 
-- [ ] Add WARP tunnel connected binary sensor.
-- [ ] Add proxy healthy binary sensor and gateway status sensor.
-- [ ] Add IPv4 and IPv6 egress sensors, independently nullable.
-- [ ] Add Cloudflare country, colo, and WARP trace mode sensors when available.
-- [ ] Add proxy latency, tunnel uptime, last reconnect timestamp/result, and reconnect counter.
-- [ ] Add proxy request/error counters only if they can be measured accurately without logging sensitive traffic.
-- [ ] Exclude credentials, auth tokens, full URLs, and private identifiers from diagnostics.
+- [x] Add WARP tunnel connected and proxy healthy binary sensors.
+- [x] Add binary sensor showing whether the last reconnect changed the egress IP.
+- [x] Add binary sensor showing whether this config entry currently selects WARP.
+- [x] Add egress IP, country, colo, last reconnect, reconnect count, reconnect cooldown and proxy latency sensors.
+- [x] Add selected transport mode, proxy expiry and remaining-time sensors.
+- [x] Add WARP reconnect button and configurable proxy duration number.
+- [ ] Add independent IPv4 and IPv6 egress sensors.
+- [ ] Add tunnel uptime and reconnect-result detail where measurable.
+- [ ] Implement and test diagnostics redaction. Never expose API tokens, WARP registration data, auth tokens or full request URLs.
 
 ## 6. Tests and security validation
 
-- [ ] Unit-test gateway API authentication, constant-time secret comparison, rate limits, and reconnect serialization.
-- [ ] Test HTTP CONNECT success, proxy refusal, timeout, malformed responses, and TLS verification.
-- [ ] Test WebSocket handshake, proxy failure, reconnect, cancellation, and session cleanup.
+- [x] Unit-test proxy authentication, allowed host/port combinations, suffix confusion and private-IP rejection.
+- [x] Unit-test WARP status parsing, including the Disconnected/Connected substring regression.
+- [x] Run the App metadata, translation, Python compile, shell syntax and dual-architecture Docker build checks. **Review:** amd64 and aarch64 image builds passed on the 0.2.0-alpha1 app commit.
+- [ ] Unit-test management API authentication, cooldown persistence, reconnect serialization and egress result reporting.
+- [ ] Test real HTTP CONNECT success, authentication failure, timeout, malformed requests and TLS verification.
+- [ ] Test WebSocket handshake, proxy failure, reconnect, cancellation and session cleanup.
 - [ ] Prove ordinary Home Assistant traffic does not traverse WARP.
 - [ ] Prove Homematic IP traffic cannot bypass the proxy when enabled.
-- [ ] Test egress IP probing through the proxy only.
-- [ ] Test App restart, WARP process crash, network loss, DNS failure, and recovery.
-- [ ] Run HA config-flow, entity-registry, diagnostics, and unload/reload tests.
+- [ ] Run HA config-flow, entity registry, diagnostics and unload/reload tests.
+- [ ] Run HAOS packet-capture leak tests and failure/recovery tests.
 
 ## 7. Documentation and release
 
-- [ ] Write installation and rollback instructions.
-- [ ] Document Cloudflare account/device registration prerequisites and limitations.
-- [ ] Document that WARP reconnect does not guarantee a new egress IP.
-- [ ] Document troubleshooting, logs, privacy, and known limitations.
+- [x] Update root README with Home Assistant and HACS install badges, proxy mode semantics, timer behaviour and current validation status.
+- [x] Document app configuration, API endpoints, proxy allowlist and reconnect limitations.
+- [x] Document that WARP reconnect does not guarantee a new egress IP.
+- [x] Add installation badges using the official My Home Assistant link formats.
+- [ ] Add staged HAOS installation, upgrade and rollback instructions.
 - [ ] Add screenshots/examples for HA entities and configuration.
 - [ ] Run a staged test on a non-production Home Assistant instance.
-- [ ] Create a versioned release only after all critical tests pass.
+- [ ] Create a versioned release only after all critical runtime and security tests pass.
 
 ## Review log
+
+### 2026-12-23: Gateway and integration implementation review
+- Replaced the initial tunnel-only prototype with a headless Cloudflare Mesh client, an authenticated CONNECT proxy, a fixed Homematic host/port allowlist, and an unprivileged proxy process.
+- Added IPv4/IPv6 owner-based OUTPUT firewall rules. DNS to external port 53 is blocked for the proxy UID; public egress is permitted only through CloudflareWARP. The app has no host network and no host port mappings.
+- Added authenticated status and reconnect API endpoints. Reconnect operations are serialized, limited to one per five minutes, and report whether the public egress IP actually changed.
+- Added a per-config-entry integration transport: dedicated HTTPX2 proxy client for lookup/REST/registration, proxy-aware aiohttp WebSocket handler, and proxy-aware recovery URL lookup.
+- Added the Home Assistant Use WARP proxy switch, default Off, and a WARP proxy duration number. Default duration is 60 minutes; 0 disables auto-expiry. The persisted timer returns only this config entry to direct cloud access.
+- Added WARP tunnel/proxy health, egress IP/country/colo, latency, last reconnect, reconnect count/cooldown, selected mode, expiry and remaining-time entities, plus a reconnect button.
+- Both amd64 and aarch64 App image builds passed on the gateway implementation commit. Proxy unit tests passed.
+- Critical review: no live HAOS install, runtime WARP daemon test, app-network DNS confirmation, packet-capture leak test, or full Home Assistant integration test has been completed. The code is experimental and must not be used in production until ADR-0004 acceptance criteria pass.
+
 
 ### 2026-12-23: Step 5 review, current Apps standards and proxy switch
 - Reviewed the current Home Assistant Apps documentation for repository layout, app configuration, app presentation, publishing, and stable versions.
