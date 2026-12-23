@@ -25,6 +25,8 @@ privileged:
   - NET_ADMIN
 devices:
   - /dev/net/tun
-options: {}
+options:
+  accept_tos: false
 schema:
+  accept_tos: bool
   api_token: password
