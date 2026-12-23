@@ -31,4 +31,4 @@ The upstream integration and library are licensed by their respective maintainer
 
 ## Development
 
-The upstream mirror, sync tests, CI, and overlay patch mechanism are bootstrapped. Network proxying, the WARP gateway add-on, and Home Assistant control/diagnostic entities are not implemented yet. The reconnect and diagnostics design is documented in `docs/gateway-diagnostics.md`. Before release, test HTTP and WebSocket proxying, proxy failure, reconnect behaviour, egress verification, cooldown/rate limiting, and direct-traffic isolation.
+The upstream mirror, sync tests, CI, overlay patch mechanism, and an experimental WARP container bootstrap are in place. The CONNECT proxy, fail-closed routing, management API, integration transport patch, and Home Assistant control/diagnostic entities are not implemented yet. Do not install the add-on for production use. The reconnect and diagnostics design is documented in `docs/gateway-diagnostics.md`. Before release, test HTTP and WebSocket proxying, proxy failure, reconnect behaviour, egress verification, cooldown/rate limiting, and direct-traffic isolation.
