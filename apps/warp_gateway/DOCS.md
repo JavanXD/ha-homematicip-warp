@@ -6,6 +6,10 @@ The app now contains an authenticated HTTP CONNECT proxy, a local management API
 
 The custom integration now contains the per-entry proxy transport and controls. However, the combined app/integration path has not yet been validated on a real HAOS installation. Keep this project experimental and do not use it for production traffic until the runtime and packet-capture tests pass.
 
+## Image delivery
+
+The current development configuration intentionally omits a published image reference, so Supervisor builds the Dockerfile on the Home Assistant host when the app is installed. GitHub Actions verifies amd64 and aarch64 builds, but GHCR publication is deferred until the WARP daemon, firewall and end-to-end traffic have passed HAOS runtime testing.
+
 ## Requirements
 
 - Home Assistant OS with Supervisor and the Apps feature.
