@@ -1,4 +1,7 @@
 configuration:
+  accept_tos:
+    name: Cloudflare-Nutzungsbedingungen akzeptieren
+    description: Bestätige, dass du die Nutzungsbedingungen von Cloudflare gelesen hast und WARP registriert werden darf.
   api_token:
     name: Gateway-API-Token
     description: Verwende ein zufälliges Geheimnis mit mindestens 32 Zeichen. Trage denselben Token später in den Optionen der Homematic-IP-Integration ein.
