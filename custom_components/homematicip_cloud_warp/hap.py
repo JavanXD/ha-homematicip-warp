@@ -311,6 +311,7 @@ class HomematicipHAP:
             )
         if (
             self.warp_coordinator is None
+            or not self.warp_coordinator.last_update_success
             or not self.warp_coordinator.data
             or not self.warp_coordinator.data.get("proxy_healthy")
         ):
