@@ -61,7 +61,7 @@ class HomematicipCloudFlowHandler(ConfigFlow, domain=DOMAIN):
         return await self.async_step_init(user_input)
 
     async def async_step_init(
-        self, user_input: dict[str, str] | None = None
+        self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Handle a flow start."""
         errors = {}
@@ -77,7 +77,7 @@ class HomematicipCloudFlowHandler(ConfigFlow, domain=DOMAIN):
             except ValueError:
                 errors["base"] = "invalid_gateway_config"
                 gateway_host = DEFAULT_GATEWAY_HOST
-            api_token = user_input.get(CONF_API_TOKEN, "")
+            api_token = user_input.get(CONF_API_TOKEN) or ""
             duration = int(user_input.get(CONF_PROXY_DURATION, DEFAULT_PROXY_DURATION))
             if duration < 0 or duration > 240 or duration % 5:
                 errors["base"] = "invalid_proxy_duration"
@@ -114,7 +114,7 @@ class HomematicipCloudFlowHandler(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=self._init_schema(),
+            data_schema=self._init_schema(user_input),
             errors=errors,
         )
 
