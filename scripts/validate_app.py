@@ -59,6 +59,8 @@ def main() -> int:
         raise SystemExit("Missing official My Home Assistant repository badge.")
     if "hacs_repository.svg" not in readme:
         raise SystemExit("Missing HACS repository badge.")
+    if "supervisor_app.svg" not in readme or "d8576d56_homematicip_warp_gateway" not in readme:
+        raise SystemExit("Missing direct My Home Assistant App page badge.")
     if "Use WARP proxy" not in readme:
         raise SystemExit("Missing proxy mode switch documentation.")
 
