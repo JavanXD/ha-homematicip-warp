@@ -19,9 +19,9 @@ def apply_patches(repo_root: Path, patch_dir: Path) -> list[Path]:
     if not patches:
         return []
 
-    combined_patch = "\\n".join(
+    combined_patch = "\n".join(
         patch.read_text(encoding="utf-8").rstrip() for patch in patches
-    ) + "\\n"
+    ) + "\n"
 
     subprocess.run(
         ["git", "apply", "--check", "-"],
