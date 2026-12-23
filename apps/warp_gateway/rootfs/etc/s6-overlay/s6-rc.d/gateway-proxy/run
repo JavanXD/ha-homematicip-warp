@@ -11,11 +11,6 @@ if [[ ${#TOKEN} -lt 32 ]]; then
   bashio::log.error "api_token must contain at least 32 characters."
   exit 1
 fi
-if ! ip link show "$WARP_INTERFACE" >/dev/null 2>&1; then
-  bashio::log.error "CloudflareWARP interface is missing; refusing to start proxy."
-  exit 1
-fi
-
 install -d -m 0750 /run/gateway
 printf '%s' "$TOKEN" > /run/gateway/api_token
 chown root:gateway /run/gateway/api_token
@@ -94,6 +89,11 @@ apply_firewall() {
   ensure_family_firewall iptables ipv4
   ensure_family_firewall ip6tables ipv6
 }
+
+while ! ip link show "$WARP_INTERFACE" >/dev/null 2>&1; do
+  bashio::log.info "Waiting for CloudflareWARP interface before enabling the proxy."
+  sleep 5
+done
 
 apply_firewall
 bashio::log.info "Fail-closed IPv4/IPv6 egress rules installed for the unprivileged proxy UID."
