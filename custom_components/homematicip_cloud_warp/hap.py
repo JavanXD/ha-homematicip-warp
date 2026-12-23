@@ -232,8 +232,15 @@ class HomematicipHAP:
         # The cloud throttles the public IP after a 429 and every request during the
         # block extends it, so a setup retry must not touch the cloud until it is over
         self._raise_if_throttled()
-        self._async_configure_proxy_timer_state()
-        await self._async_setup_transport()
+        try:
+            self._async_configure_proxy_timer_state()
+            await self._async_setup_transport()
+        except Exception:
+            await self._async_close_httpx_client()
+            if self.warp_coordinator is not None:
+                await self.warp_coordinator.async_shutdown()
+                self.warp_coordinator = None
+            raise
         try:
             self.home = await self.get_hap(
                 self.hass,
@@ -576,6 +583,9 @@ class HomematicipHAP:
             self.config_entry, PLATFORMS
         )
         await self._async_close_httpx_client()
+        if self.warp_coordinator is not None:
+            await self.warp_coordinator.async_shutdown()
+            self.warp_coordinator = None
         self.hmip_device_by_entity_id = {}
         return True
 
