@@ -55,19 +55,43 @@ _LOGGER = logging.getLogger(__name__)
 type HomematicIPConfigEntry = ConfigEntry[HomematicipHAP]
 
 
-async def build_context_async(
-    hass: HomeAssistant, hapid: str | None, authtoken: str | None
-):
-    """Create a HomematicIP context object."""
-    ssl_ctx = homeassistant.util.ssl.get_default_context()
-    client_session = get_async_client(hass)
+def create_warp_httpx_client(
+    hass: HomeAssistant, gateway_host: str, api_token: str
+) -> httpx2.AsyncClient:
+    """Create a dedicated Home Assistant-managed HTTPX client for WARP."""
+    proxy = httpx2.Proxy(
+        f"http://{gateway_host}:8080",
+        auth=("warp", api_token),
+    )
+    return create_async_httpx_client(
+        hass,
+        auto_cleanup=False,
+        proxy=proxy,
+    )
 
-    return await ConnectionContextBuilder.build_context_async(
+
+async def build_context_async(
+    hass: HomeAssistant,
+    hapid: str | None,
+    authtoken: str | None,
+    client_session: httpx2.AsyncClient | None = None,
+    proxy_context: bool = False,
+):
+    """Build the connection context using the selected transport."""
+    ssl_ctx = homeassistant.util.ssl.get_default_context()
+    client_session = client_session or get_async_client(hass)
+    context = await ConnectionContextBuilder.build_context_async(
         accesspoint_id=hapid,
         auth_token=authtoken,
         ssl_ctx=ssl_ctx,
         httpx_client_session=client_session,
     )
+    if proxy_context:
+        return WarpProxyConnectionContext(
+            **context.__dict__,
+            httpx_client_session=client_session,
+        )
+    return context
 
 
 class HomematicipAuth:
