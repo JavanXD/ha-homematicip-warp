@@ -10,16 +10,22 @@
       "invalid_sgtin_or_pin": "Invalid SGTIN or PIN code, please try again.",
       "press_the_button": "Please press the blue button.",
       "register_failed": "Failed to register, please try again.",
-      "timeout_button": "Blue button press timeout, please try again."
+      "timeout_button": "Blue button press timeout, please try again.",
+      "invalid_gateway_config": "Invalid WARP gateway hostname or API token. The token must contain at least 32 characters.",
+      "invalid_proxy_duration": "Proxy duration must be between 0 and 240 minutes in steps of 5."
     },
     "step": {
       "init": {
         "data": {
           "hapid": "Access point ID (SGTIN)",
           "name": "Name (optional, used as name prefix for all devices)",
-          "pin": "[%key:common::config_flow::data::pin%]"
+          "pin": "[%key:common::config_flow::data::pin%]",
+          "use_warp_proxy": "Use WARP proxy during setup",
+          "gateway_host": "WARP gateway hostname or IP",
+          "api_token": "WARP gateway API token",
+          "proxy_duration": "Automatic return to direct mode after (minutes, 0 = never)"
         },
-        "description": "If you are about to register a **Homematic IP HCU1**, please press the button on top of the device before you continue.\n\nThe registration process must be completed within 5 minutes.",
+        "description": "If you are about to register a **Homematic IP HCU1**, please press the button on top of the device before you continue.\n\nThe registration process must be completed within 5 minutes.\n\nOptional: configure the WARP gateway now. The proxy is used for registration only when explicitly enabled. The API token must match the one configured in the Homematic IP WARP Gateway app.",
         "title": "Pick Homematic IP access point"
       },
       "link": {
@@ -54,6 +60,15 @@
       },
       "water_alarm": {
         "name": "Water alarm"
+      },
+      "warp_proxy_healthy": {
+        "name": "WARP proxy healthy"
+      },
+      "warp_ip_changed": {
+        "name": "WARP egress IP changed"
+      },
+      "warp_proxy_selected": {
+        "name": "Homematic IP using WARP"
       }
     },
     "event": {
@@ -164,6 +179,43 @@
           "open": "[%key:common::state::open%]",
           "tilted": "Tilted"
         }
+      },
+      "warp_egress_ip": {
+        "name": "WARP egress IP"
+      },
+      "warp_country": {
+        "name": "WARP egress country"
+      },
+      "warp_colo": {
+        "name": "WARP colo"
+      },
+      "warp_last_reconnect": {
+        "name": "WARP last reconnect"
+      },
+      "warp_reconnect_count": {
+        "name": "WARP reconnect count"
+      },
+      "warp_reconnect_cooldown": {
+        "name": "WARP reconnect cooldown"
+      },
+      "warp_proxy_mode": {
+        "name": "Homematic IP transport mode"
+      },
+      "warp_proxy_expiry": {
+        "name": "WARP proxy expiry"
+      },
+      "warp_proxy_remaining": {
+        "name": "WARP proxy time remaining"
+      }
+    },
+    "button": {
+      "warp_reconnect": {
+        "name": "Reconnect WARP"
+      }
+    },
+    "number": {
+      "warp_proxy_duration": {
+        "name": "WARP proxy duration"
       }
     }
   },
@@ -350,6 +402,20 @@
         }
       },
       "name": "Set home cooling mode"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Homematic IP WARP proxy",
+        "description": "Choose direct Homematic IP Cloud access or the dedicated WARP proxy. When enabled, the integration uses the proxy for REST, URL lookup, and WebSocket traffic. A proxy failure never falls back to direct access.",
+        "data": {
+          "use_warp_proxy": "Use WARP proxy",
+          "gateway_host": "WARP gateway hostname or IP",
+          "api_token": "WARP gateway API token (leave empty to keep the current token)",
+          "proxy_duration": "Automatic return to direct mode after (minutes, 0 = never)"
+        }
+      }
     }
   }
 }
