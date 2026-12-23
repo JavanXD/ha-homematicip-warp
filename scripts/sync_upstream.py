@@ -36,12 +36,21 @@ def sync_integration(
         )
 
     const_text = const_source.read_text(encoding="utf-8")
-    expected = f'DOMAIN = "{UPSTREAM_DOMAIN}"'
-    if expected not in const_text:
+    const_lines = const_text.splitlines()
+    matching_lines = [
+        index
+        for index, line in enumerate(const_lines)
+        if line == f'DOMAIN = "{UPSTREAM_DOMAIN}"'
+    ]
+    if len(matching_lines) != 1:
         raise SystemExit(
-            "Could not safely rewrite DOMAIN in upstream const.py. "
-            "The upstream layout may have changed."
+            "Could not safely identify exactly one DOMAIN assignment in upstream "
+            "const.py. The upstream layout may have changed."
         )
+    const_lines[matching_lines[0]] = f'DOMAIN = "{DOMAIN}"'
+    rewritten_const = "\n".join(const_lines) + (
+        "\n" if const_text.endswith("\n") else ""
+    )
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     backup = destination.with_name(f".{destination.name}.previous")
@@ -65,7 +74,7 @@ def sync_integration(
         )
 
         (staged / "const.py").write_text(
-            const_text.replace(expected, f'DOMAIN = "{DOMAIN}"', 1),
+            rewritten_const,
             encoding="utf-8",
         )
 
