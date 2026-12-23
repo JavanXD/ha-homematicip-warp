@@ -7,7 +7,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Create public monorepo and document the intended traffic-isolation architecture.
 - [x] Bootstrap a mirror of the Home Assistant Homematic IP Cloud integration.
 - [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
-- [ ] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. (Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation; final CI rerun pending.)
+- [x] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. **Review:** CI passed on Python 3.14. Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation.
 - [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices.
 - [ ] Pin sync to a recorded upstream commit and use reviewed updates rather than silently tracking an unreviewed moving branch.
 - [ ] Add CI for formatting, linting, typing, unit tests, and Home Assistant integration validation.
@@ -79,6 +79,11 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Create a versioned release only after all critical tests pass.
 
 ## Review log
+
+### 2026-12-23: Step 3 review, stable upstream and CI
+- Replaced the moving Home Assistant `dev` branch with stable Core `2026.12.3` and aligned HACS minimum version to `2026.12.3`. The stable integration pins `homematicip==2.23.1`; its exact commit is recorded in `custom_components/homematicip_cloud_warp/upstream.json`.
+- The first CI run caught a substring-match bug in the domain rewrite. The sync now requires exactly one full `DOMAIN = "homematicip_cloud"` line. The regression test now covers the `INTEGRATION_DOMAIN` false-positive.
+- Upstream sync against stable `2026.12.3` completed successfully: overlay application, JSON validation, Python compilation, and unit tests all passed. Regular CI also passed on Python 3.14.
 
 ### 2026-12-23: Step 2 review, Cloudflare and Homematic transport
 - Reviewed Cloudflare's official Linux and client-mode documentation. Local proxy mode is rejected because requests exceeding ten seconds are dropped; the persistent Homematic WebSocket makes that unsuitable. The candidate design is a full WARP tunnel isolated inside the add-on container, with an HTTP CONNECT proxy sharing that container network namespace. This remains a proposal until tested on ARM64 Home Assistant OS.
