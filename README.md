@@ -10,7 +10,9 @@ An experimental Home Assistant OS add-on and HACS custom integration that routes
 
 - `warp_gateway/`: Home Assistant OS add-on. Runs the WARP tunnel and exposes a private HTTP CONNECT proxy.
 - `custom_components/homematicip_cloud_warp/`: upstream-synchronised copy of Home Assistant's Homematic IP Cloud integration, with a small, isolated proxy patch.
-- `scripts/sync_upstream.py`: copies the integration from Home Assistant Core and applies the identity changes required for a parallel custom integration.
+- `scripts/sync_upstream.py`: stages and validates a mirror of the integration from Home Assistant Core.
+- `patches/homeassistant-integration/`: durable project-owned unified diffs, reapplied after every upstream sync.
+- `scripts/apply_patches.py`: checks all overlays before applying them, and fails closed if upstream changes invalidate a patch.
 - `docs/gateway-diagnostics.md`: planned gateway reconnect button, status sensors, egress diagnostics, and local API security requirements.
 - `.github/workflows/upstream-sync.yml`: scheduled and manual upstream synchronisation with validation.
 
@@ -29,4 +31,4 @@ The upstream integration and library are licensed by their respective maintainer
 
 ## Development
 
-The sync workflow bootstraps the integration mirror. Network proxying, the WARP gateway add-on, and Home Assistant control/diagnostic entities are not implemented yet. The reconnect and diagnostics design is documented in `docs/gateway-diagnostics.md`. Before release, test HTTP and WebSocket proxying, proxy failure, reconnect behaviour, egress verification, cooldown/rate limiting, and direct-traffic isolation.
+The upstream mirror, sync tests, CI, and overlay patch mechanism are bootstrapped. Network proxying, the WARP gateway add-on, and Home Assistant control/diagnostic entities are not implemented yet. The reconnect and diagnostics design is documented in `docs/gateway-diagnostics.md`. Before release, test HTTP and WebSocket proxying, proxy failure, reconnect behaviour, egress verification, cooldown/rate limiting, and direct-traffic isolation.
