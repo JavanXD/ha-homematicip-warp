@@ -49,6 +49,9 @@ jobs:
           python -m compileall -q custom_components/homematicip_cloud_warp
           grep -q 'DOMAIN = "homematicip_cloud_warp"' custom_components/homematicip_cloud_warp/const.py
 
+      - name: Test sync script
+        run: python -m unittest discover -s tests -v
+
       - name: Commit upstream changes
         run: |
           git config user.name "github-actions[bot]"
