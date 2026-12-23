@@ -9,7 +9,7 @@ The custom Homematic IP integration contains a per-config-entry transport for th
 - Architectures: aarch64 and amd64
 - Minimum Home Assistant Core: 2026.12.3
 - Host networking: disabled
-- Host port mappings: disabled
+- Host port mappings: none declared
 - Required permissions: NET_ADMIN and /dev/net/tun
 - Required configuration: API token of at least 32 characters
 
