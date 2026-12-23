@@ -25,15 +25,22 @@ _HOST_LABEL = re.compile(r"^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$")
 
 def validate_gateway_host(value: str) -> str:
     """Validate a hostname or IP address without accepting a URL or path."""
-    host = value.strip().rstrip(".")
-    if not host or len(host) > 253 or any(char in host for char in "/:@?#"):
+    host = value.strip()
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    if not host or len(host) > 253:
         raise ValueError("Enter a hostname or IP address only")
     try:
-        ipaddress.ip_address(host)
-        return host
+        address = ipaddress.ip_address(host)
+        return f"[{address.compressed}]" if address.version == 6 else str(address)
     except ValueError:
         pass
-    if not all(_HOST_LABEL.fullmatch(label) for label in host.split(".")):
+    host = host.rstrip(".")
+    if any(char in host for char in "/:@?#%"):
+        raise ValueError("Enter a hostname or IP address only")
+    if not host or not all(
+        _HOST_LABEL.fullmatch(label) for label in host.split(".")
+    ):
         raise ValueError("Invalid gateway hostname")
     return host
 
