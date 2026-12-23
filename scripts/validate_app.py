@@ -34,6 +34,8 @@ def main() -> int:
         raise SystemExit("Gateway ports must remain unpublished on the host.")
     if config.get("schema", {}).get("api_token") != "password":
         raise SystemExit("A required password-style API token must be configured.")
+    if config.get("schema", {}).get("accept_tos") is not bool:
+        raise SystemExit("Explicit Cloudflare terms acceptance must be a boolean option.")
     if "NET_ADMIN" not in config.get("privileged", []):
         raise SystemExit("NET_ADMIN must be explicitly declared.")
     if "/dev/net/tun" not in config.get("devices", []):
