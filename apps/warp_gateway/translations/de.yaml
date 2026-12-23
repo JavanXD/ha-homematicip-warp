@@ -3,5 +3,5 @@ configuration:
     name: Gateway-API-Token
     description: Verwende ein zufälliges Geheimnis mit mindestens 32 Zeichen. Trage denselben Token später in den Optionen der Homematic-IP-Integration ein.
 network:
-  8080/TCP: Interner authentifizierter HTTP-CONNECT-Proxy. Diesen Port nicht am Host veröffentlichen.
-  8765/TCP: Interne authentifizierte Management-API. Diesen Port nicht am Host veröffentlichen.
+  8080/tcp: Interner authentifizierter HTTP-CONNECT-Proxy. Diesen Port nicht am Host veröffentlichen.
+  8765/tcp: Interne authentifizierte Management-API. Diesen Port nicht am Host veröffentlichen.
