@@ -4,10 +4,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "23 4 * * *"
-  push:
-    paths:
-      - "scripts/sync_upstream.py"
-      - ".github/workflows/upstream-sync.yml"
 
 permissions:
   contents: write
@@ -63,4 +59,7 @@ jobs:
             exit 0
           fi
           git commit -m "chore: sync Homematic IP integration from Home Assistant Core"
+          # Rebase over any manual commits that landed during the sync job.
+          # Abort on conflicts rather than force-pushing or overwriting user work.
+          git pull --rebase origin main
           git push
