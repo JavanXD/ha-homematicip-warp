@@ -15,7 +15,7 @@ UPSTREAM_DOMAIN = "homematicip_cloud"
 
 
 def sync_integration(
-    source: Path, destination: Path, upstream_sha: str, core_root: Path, repo_root: Path
+    source: Path, destination: Path, upstream_sha: str, upstream_ref: str, core_root: Path, repo_root: Path
 ) -> None:
     """Stage, validate, and atomically replace the mirrored integration."""
     source = source.resolve()
@@ -89,7 +89,7 @@ def sync_integration(
         metadata = {
             "repository": "home-assistant/core",
             "path": "homeassistant/components/homematicip_cloud",
-            "ref": "dev",
+            "ref": upstream_ref,
             "commit": upstream_sha,
             "custom_domain": DOMAIN,
         }
@@ -138,10 +138,12 @@ def main() -> int:
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--destination", type=Path, required=True)
     parser.add_argument("--upstream-sha", required=True)
+    parser.add_argument("--upstream-ref", required=True)
     parser.add_argument("--core-root", type=Path, required=True)
     args = parser.parse_args()
     sync_integration(
-        args.source, args.destination, args.upstream_sha, args.core_root, Path.cwd()
+        args.source, args.destination, args.upstream_sha, args.upstream_ref,
+        args.core_root, Path.cwd()
     )
     return 0
 
