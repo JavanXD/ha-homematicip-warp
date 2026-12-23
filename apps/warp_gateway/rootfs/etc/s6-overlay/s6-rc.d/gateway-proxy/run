@@ -29,8 +29,9 @@ ensure_family_firewall() {
   local first_rule
 
   "$tool" -N "$FAILSAFE_CHAIN" 2>/dev/null || true
-  "$tool" -F "$FAILSAFE_CHAIN"
-  "$tool" -A "$FAILSAFE_CHAIN" -j REJECT
+  if ! "$tool" -S "$FAILSAFE_CHAIN" 2>/dev/null | grep -Fqx -- "-A $FAILSAFE_CHAIN -j REJECT"; then
+    "$tool" -I "$FAILSAFE_CHAIN" 1 -j REJECT
+  fi
   "$tool" -N "$GATEWAY_CHAIN" 2>/dev/null || true
 
   rules="$("$tool" -S "$GATEWAY_CHAIN" 2>/dev/null || true)"
@@ -83,6 +84,9 @@ ensure_family_firewall() {
     if [[ "$first_rule" != *"-m owner --uid-owner $GATEWAY_UID -j $GATEWAY_CHAIN"* ]]; then
       "$tool" -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
     fi
+    while "$tool" -D OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$FAILSAFE_CHAIN" 2>/dev/null; do
+      :
+    done
   fi
 }
 
