@@ -1335,11 +1335,11 @@ class WarpGatewaySensor(SensorEntity):
     _attr_has_entity_name = False
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, hap: HomematicipHAP, key: str, name: str) -> None:
+    def __init__(self, hap: HomematicipHAP, key: str) -> None:
         self._hap = hap
         self._coordinator = hap.warp_coordinator
         self._attr_unique_id = f"{hap.config_entry.entry_id}_{key}"
-        self._attr_name = name
+        self._attr_translation_key = key
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to gateway status updates."""
@@ -1369,7 +1369,7 @@ class WarpEgressIpSensor(WarpGatewaySensor):
     """Public IP observed through the WARP proxy."""
 
     def __init__(self, hap: HomematicipHAP) -> None:
-        super().__init__(hap, "warp_egress_ip", "WARP egress IP")
+        super().__init__(hap, "warp_egress_ip")
 
     @property
     def native_value(self) -> str | None:
@@ -1380,7 +1380,7 @@ class WarpCountrySensor(WarpGatewaySensor):
     """Cloudflare egress country code."""
 
     def __init__(self, hap: HomematicipHAP) -> None:
-        super().__init__(hap, "warp_country", "WARP egress country")
+        super().__init__(hap, "warp_country")
 
     @property
     def native_value(self) -> str | None:
@@ -1391,7 +1391,7 @@ class WarpColoSensor(WarpGatewaySensor):
     """Cloudflare edge location code."""
 
     def __init__(self, hap: HomematicipHAP) -> None:
-        super().__init__(hap, "warp_colo", "WARP colo")
+        super().__init__(hap, "warp_colo")
 
     @property
     def native_value(self) -> str | None:
@@ -1404,7 +1404,7 @@ class WarpLastReconnectSensor(WarpGatewaySensor):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
     def __init__(self, hap: HomematicipHAP) -> None:
-        super().__init__(hap, "warp_last_reconnect", "WARP last reconnect")
+        super().__init__(hap, "warp_last_reconnect")
 
     @property
     def native_value(self) -> datetime | None:
@@ -1418,7 +1418,7 @@ class WarpReconnectCountSensor(WarpGatewaySensor):
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
 
     def __init__(self, hap: HomematicipHAP) -> None:
-        super().__init__(hap, "warp_reconnect_count", "WARP reconnect count")
+        super().__init__(hap, "warp_reconnect_count")
 
     @property
     def native_value(self) -> int | None:
@@ -1433,7 +1433,7 @@ class WarpReconnectCooldownSensor(WarpGatewaySensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, hap: HomematicipHAP) -> None:
-        super().__init__(hap, "warp_reconnect_cooldown", "WARP reconnect cooldown")
+        super().__init__(hap, "warp_reconnect_cooldown")
 
     @property
     def native_value(self) -> int | None:
@@ -1449,7 +1449,7 @@ class WarpProxyModeSensor(SensorEntity):
     def __init__(self, hap: HomematicipHAP) -> None:
         self._entry = hap.config_entry
         self._attr_unique_id = f"{self._entry.entry_id}_warp_proxy_mode"
-        self._attr_name = "Homematic IP transport mode"
+        self._attr_translation_key = "warp_proxy_mode"
 
     @property
     def native_value(self) -> str:
@@ -1466,7 +1466,7 @@ class WarpProxyExpirySensor(SensorEntity):
     def __init__(self, hap: HomematicipHAP) -> None:
         self._entry = hap.config_entry
         self._attr_unique_id = f"{self._entry.entry_id}_warp_proxy_expiry"
-        self._attr_name = "WARP proxy expiry"
+        self._attr_translation_key = "warp_proxy_expiry"
 
     @property
     def native_value(self) -> datetime | None:
@@ -1486,7 +1486,7 @@ class WarpProxyRemainingSensor(SensorEntity):
     def __init__(self, hap: HomematicipHAP) -> None:
         self._entry = hap.config_entry
         self._attr_unique_id = f"{self._entry.entry_id}_warp_proxy_remaining"
-        self._attr_name = "WARP proxy time remaining"
+        self._attr_translation_key = "warp_proxy_remaining"
 
     async def async_added_to_hass(self) -> None:
         """Refresh the countdown every 30 seconds."""
@@ -1517,7 +1517,7 @@ class WarpProxyLatencySensor(WarpGatewaySensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, hap: HomematicipHAP) -> None:
-        super().__init__(hap, "warp_proxy_latency", "WARP proxy latency")
+        super().__init__(hap, "warp_proxy_latency")
 
     @property
     def native_value(self) -> float | None:
