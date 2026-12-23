@@ -63,7 +63,7 @@ async def async_setup_entry(
 class WarpReconnectButton(ButtonEntity):
     """Reconnect the Cloudflare WARP tunnel and verify the resulting egress."""
 
-    _attr_name = "Reconnect WARP"
+    _attr_translation_key = "warp_reconnect"
     _attr_icon = "mdi:refresh"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
