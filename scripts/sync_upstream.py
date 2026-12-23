@@ -43,6 +43,7 @@ def main() -> int:
         )
     manifest["domain"] = DOMAIN
     manifest["name"] = "HomematicIP Cloud WARP"
+    manifest["version"] = f"0.1.0-dev.{args.upstream_sha[:7]}"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
