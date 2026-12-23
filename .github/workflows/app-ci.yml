@@ -5,6 +5,7 @@ on:
     paths:
       - "apps/warp_gateway/**"
       - "tests/test_gateway_proxy.py"
+      - "tests/test_gateway_api.py"
       - ".github/workflows/app-ci.yml"
   pull_request:
     paths:
@@ -42,7 +43,7 @@ jobs:
           bash -n apps/warp_gateway/rootfs/etc/s6-overlay/s6-rc.d/gateway-proxy/run
           bash -n apps/warp_gateway/rootfs/etc/s6-overlay/s6-rc.d/gateway-api/run
       - name: Run gateway tests
-        run: python -m unittest tests.test_gateway_proxy -v
+        run: python -m unittest discover -s tests -p 'test_gateway*.py' -v
 
   build:
     needs: checks
