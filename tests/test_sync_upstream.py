@@ -78,6 +78,25 @@ class SyncIntegrationTests(unittest.TestCase):
 
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep me")
 
+    def test_unexpected_const_layout_preserves_existing_destination(self) -> None:
+        self.destination.mkdir(parents=True)
+        sentinel = self.destination / "keep.txt"
+        sentinel.write_text("keep me", encoding="utf-8")
+        (self.source / "const.py").write_text(
+            'INTEGRATION_DOMAIN = "homematicip_cloud"\\n', encoding="utf-8"
+        )
+
+        with self.assertRaises(SystemExit):
+            sync_integration(
+                self.source,
+                self.destination,
+                "abcdef0",
+                self.core_root,
+                self.root,
+            )
+
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep me")
+
     def test_missing_required_upstream_file_preserves_existing_destination(self) -> None:
         self.destination.mkdir(parents=True)
         sentinel = self.destination / "keep.txt"
