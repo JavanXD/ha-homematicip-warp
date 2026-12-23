@@ -223,6 +223,11 @@
       "warp_proxy_duration": {
         "name": "WARP proxy duration"
       }
+    },
+    "switch": {
+      "warp_proxy": {
+        "name": "Use WARP proxy"
+      }
     }
   },
   "exceptions": {
