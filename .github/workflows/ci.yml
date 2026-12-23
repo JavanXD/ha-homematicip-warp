@@ -36,10 +36,10 @@ jobs:
         env:
           PYTHONPATH: custom_components
         run: >-
-          python -c "import importlib, httpx2;
+          python -c "import importlib, httpx2, homematicip_cloud_warp;
           assert hasattr(httpx2, 'Proxy');
           [importlib.import_module('homematicip_cloud_warp.' + module)
-          for module in ('__init__', 'config_flow', 'hap', 'gateway',
+          for module in ('config_flow', 'hap', 'gateway',
           'proxy_transport', 'diagnostics', 'switch', 'button', 'sensor',
           'binary_sensor', 'number')]"
 
