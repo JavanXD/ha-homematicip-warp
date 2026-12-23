@@ -3,6 +3,7 @@
 ![Homematic IP WARP Gateway](apps/warp_gateway/logo.png)
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJavanXD%2Fha-homematicip-warp)
+[![Open the Homematic IP WARP Gateway app](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=d8576d56_homematicip_warp_gateway)
 [![CI](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml)
 [![App build](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml)
 [![Open HACS repository](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JavanXD&repository=ha-homematicip-warp&category=integration)
@@ -21,7 +22,7 @@ An experimental Home Assistant project that will route only Homematic IP Cloud t
 
 ### Home Assistant App
 
-Use the **Add repository** button above. After adding the repository, open **Settings → Apps → Install app** and select *Homematic IP WARP Gateway*.
+First use **Add repository**. Once the repository has been added and the app store refreshed, use **Open app** to jump to the app page, or open **Settings → Apps → Install app** and select *Homematic IP WARP Gateway*.
 
 - [App introduction](apps/warp_gateway/README.md)
 - [App documentation](apps/warp_gateway/DOCS.md)
