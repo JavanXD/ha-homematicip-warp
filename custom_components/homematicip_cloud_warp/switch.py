@@ -71,7 +71,7 @@ class WarpProxySwitch(SwitchEntity):
     """Select direct Homematic Cloud or the isolated WARP proxy path."""
 
     _attr_has_entity_name = False
-    _attr_name = "Use WARP proxy"
+    _attr_translation_key = "warp_proxy"
     _attr_icon = "mdi:vpn"
     _attr_entity_category = EntityCategory.CONFIG
 
