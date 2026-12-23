@@ -22,7 +22,7 @@ The registration/config-flow path also creates a `RestConnection` and uses the s
 
 ## Implementation direction
 
-Prefer a vendored, namespaced copy of the exact pinned `homematicip` library source inside this custom integration, with a small documented patch surface for:
+Prefer small per-config-entry transport adapters around the exact pinned `homematicip==2.24.0` dependency, with no global monkey-patching and no replacement of the shared `homematicip` import namespace. The implementation should:
 
 - injecting a dedicated `httpx2.AsyncClient` into REST and URL lookup operations;
 - injecting a proxy URL into the library's WebSocket `ws_connect` call;
