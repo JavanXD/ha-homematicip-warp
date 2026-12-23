@@ -34,7 +34,7 @@ def main() -> int:
     if config.get("stage") != "experimental":
         raise SystemExit("The App must remain marked experimental until validated.")
 
-    for filename in ("README.md", "DOCS.md", "CHANGELOG.md", "icon.png"):
+    for filename in ("README.md", "DOCS.md", "CHANGELOG.md", "icon.png", "logo.png"):
         if not (APP / filename).is_file():
             raise SystemExit(f"Missing App presentation file: {filename}")
 
