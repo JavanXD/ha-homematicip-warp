@@ -98,6 +98,7 @@ def _probe_egress(token: str) -> dict:
     connection = http.client.HTTPSConnection(
         PROXY_HOST, PROXY_PORT, timeout=15, context=ssl.create_default_context()
     )
+    started = time.monotonic()
     try:
         connection.set_tunnel(
             "www.cloudflare.com",
@@ -127,6 +128,7 @@ def _probe_egress(token: str) -> dict:
             "country": values.get("loc"),
             "colo": values.get("colo"),
             "warp_mode": values.get("warp"),
+            "latency_ms": round((time.monotonic() - started) * 1000, 1),
             "checked_at": _utc_now(),
         }
     finally:
