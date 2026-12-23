@@ -32,6 +32,9 @@ jobs:
           python -m json.tool custom_components/homematicip_cloud_warp/manifest.json >/dev/null
           python -m json.tool custom_components/homematicip_cloud_warp/strings.json >/dev/null
 
+      - name: Apply integration overlays
+        run: python scripts/apply_patches.py
+
       - name: Compile Python
         run: python -m compileall -q scripts tests custom_components/homematicip_cloud_warp
 
