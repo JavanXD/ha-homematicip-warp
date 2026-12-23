@@ -33,7 +33,13 @@ class SyncIntegrationTests(unittest.TestCase):
         self.temporary.cleanup()
 
     def test_sync_rewrites_domain_and_records_upstream(self) -> None:
-        sync_integration(self.source, self.destination, "abcdef0123456789", self.core_root, self.root)
+        sync_integration(
+            self.source,
+            self.destination,
+            "abcdef0123456789",
+            self.core_root,
+            self.root,
+        )
 
         manifest = json.loads((self.destination / "manifest.json").read_text())
         metadata = json.loads((self.destination / "upstream.json").read_text())
@@ -41,8 +47,17 @@ class SyncIntegrationTests(unittest.TestCase):
         self.assertEqual(manifest["version"], "0.1.0-dev.abcdef0")
         self.assertEqual(metadata["commit"], "abcdef0123456789")
         self.assertIn(DOMAIN, (self.destination / "const.py").read_text())
-        self.assertIn("HomematicIP Cloud WARP", (self.destination / "strings.json").read_text())
-        self.assertTrue((self.root / "LICENSES" / "Home-Assistant-Core-Apache-2.0.txt").is_file())
+        self.assertIn(
+            "HomematicIP Cloud WARP",
+            (self.destination / "strings.json").read_text(),
+        )
+        self.assertTrue(
+            (
+                self.root
+                / "LICENSES"
+                / "Home-Assistant-Core-Apache-2.0.txt"
+            ).is_file()
+        )
 
     def test_unexpected_upstream_domain_preserves_existing_destination(self) -> None:
         self.destination.mkdir(parents=True)
@@ -53,7 +68,13 @@ class SyncIntegrationTests(unittest.TestCase):
         )
 
         with self.assertRaises(SystemExit):
-            sync_integration(self.source, self.destination, "abcdef0", self.core_root, self.root)
+            sync_integration(
+                self.source,
+                self.destination,
+                "abcdef0",
+                self.core_root,
+                self.root,
+            )
 
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep me")
 
@@ -64,7 +85,13 @@ class SyncIntegrationTests(unittest.TestCase):
         (self.source / "const.py").unlink()
 
         with self.assertRaises(SystemExit):
-            sync_integration(self.source, self.destination, "abcdef0", self.core_root)
+            sync_integration(
+                self.source,
+                self.destination,
+                "abcdef0",
+                self.core_root,
+                self.root,
+            )
 
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep me")
 
