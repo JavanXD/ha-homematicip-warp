@@ -4,7 +4,7 @@
 
 This Home Assistant App runs Cloudflare's headless WARP client in an isolated container. It provides an authenticated, Homematic-only HTTP CONNECT proxy and a local management API. A dedicated firewall restricts the unprivileged proxy process to the CloudflareWARP interface for public egress.
 
-The custom Homematic IP integration has not yet been connected to this proxy. Do not configure the integration to use it yet.
+The custom Homematic IP integration contains a per-config-entry transport for this proxy, including REST, lookup, registration and WebSocket traffic. End-to-end HAOS validation is still pending.
 
 - Architectures: aarch64 and amd64
 - Minimum Home Assistant Core: 2026.12.3
