@@ -2,8 +2,9 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, override
+import time
 
 from homematicip.base.enums import FunctionalChannelType, UserRole, ValveState
 from homematicip.base.functionalChannels import FunctionalChannel
@@ -38,9 +39,11 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfVolume,
     UnitOfVolumeFlowRate,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import StateType
 
 from .const import HMIPC_HAPID
@@ -663,6 +666,20 @@ async def async_setup_entry(
             for device in hap.home.devices
             if device.id == config_entry.data[HMIPC_HAPID]
         )
+
+    entities.extend(
+        [
+            WarpEgressIpSensor(hap),
+            WarpCountrySensor(hap),
+            WarpColoSensor(hap),
+            WarpLastReconnectSensor(hap),
+            WarpReconnectCountSensor(hap),
+            WarpReconnectCooldownSensor(hap),
+            WarpProxyModeSensor(hap),
+            WarpProxyExpirySensor(hap),
+            WarpProxyRemainingSensor(hap),
+        ]
+    )
     async_add_entities(entities)
 
 
@@ -1308,3 +1325,184 @@ def _get_wind_direction(wind_direction_degree: float) -> str:
     if 326.25 <= wind_direction_degree < 348.75:
         return "NNW"
     return "N"
+
+
+
+class WarpGatewaySensor(SensorEntity):
+    """Base diagnostic sensor for the private WARP gateway."""
+
+    _attr_has_entity_name = False
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hap: HomematicipHAP, key: str, name: str) -> None:
+        self._hap = hap
+        self._coordinator = hap.warp_coordinator
+        self._attr_unique_id = f"{hap.config_entry.entry_id}_{key}"
+        self._attr_name = name
+
+    async def async_added_to_hass(self) -> None:
+        """Subscribe to gateway status updates."""
+        if self._coordinator is not None:
+            self.async_on_remove(
+                self._coordinator.async_add_listener(self._handle_coordinator_update)
+            )
+
+    def _handle_coordinator_update(self) -> None:
+        self.async_write_ha_state()
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return whether a fresh gateway status is available."""
+        return bool(
+            self._coordinator is not None
+            and self._coordinator.last_update_success
+            and self._coordinator.data is not None
+        )
+
+    def _data(self) -> dict[str, Any]:
+        return self._coordinator.data if self.available and self._coordinator else {}
+
+
+class WarpEgressIpSensor(WarpGatewaySensor):
+    """Public IP observed through the WARP proxy."""
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        super().__init__(hap, "warp_egress_ip", "WARP egress IP")
+
+    @property
+    def native_value(self) -> str | None:
+        return self._data().get("egress_ip")
+
+
+class WarpCountrySensor(WarpGatewaySensor):
+    """Cloudflare egress country code."""
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        super().__init__(hap, "warp_country", "WARP egress country")
+
+    @property
+    def native_value(self) -> str | None:
+        return self._data().get("country")
+
+
+class WarpColoSensor(WarpGatewaySensor):
+    """Cloudflare edge location code."""
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        super().__init__(hap, "warp_colo", "WARP colo")
+
+    @property
+    def native_value(self) -> str | None:
+        return self._data().get("colo")
+
+
+class WarpLastReconnectSensor(WarpGatewaySensor):
+    """Timestamp of the last successful WARP reconnect."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        super().__init__(hap, "warp_last_reconnect", "WARP last reconnect")
+
+    @property
+    def native_value(self) -> datetime | None:
+        value = self._data().get("last_reconnect")
+        return datetime.fromisoformat(value) if value else None
+
+
+class WarpReconnectCountSensor(WarpGatewaySensor):
+    """Number of successful WARP reconnect actions."""
+
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        super().__init__(hap, "warp_reconnect_count", "WARP reconnect count")
+
+    @property
+    def native_value(self) -> int | None:
+        return self._data().get("reconnect_count")
+
+
+class WarpReconnectCooldownSensor(WarpGatewaySensor):
+    """Remaining WARP reconnect API cooldown."""
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        super().__init__(hap, "warp_reconnect_cooldown", "WARP reconnect cooldown")
+
+    @property
+    def native_value(self) -> int | None:
+        return self._data().get("reconnect_cooldown_remaining")
+
+
+class WarpProxyModeSensor(SensorEntity):
+    """Selected Homematic IP transport mode."""
+
+    _attr_has_entity_name = False
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        self._entry = hap.config_entry
+        self._attr_unique_id = f"{self._entry.entry_id}_warp_proxy_mode"
+        self._attr_name = "Homematic IP transport mode"
+
+    @property
+    def native_value(self) -> str:
+        return "WARP" if self._entry.options.get("use_warp_proxy", False) else "Direct"
+
+
+class WarpProxyExpirySensor(SensorEntity):
+    """Absolute time when temporary WARP mode expires."""
+
+    _attr_has_entity_name = False
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        self._entry = hap.config_entry
+        self._attr_unique_id = f"{self._entry.entry_id}_warp_proxy_expiry"
+        self._attr_name = "WARP proxy expiry"
+
+    @property
+    def native_value(self) -> datetime | None:
+        expiry = self._entry.options.get("proxy_expires_at")
+        return datetime.fromtimestamp(expiry, tz=UTC) if expiry else None
+
+
+class WarpProxyRemainingSensor(SensorEntity):
+    """Live countdown until automatic return to direct mode."""
+
+    _attr_has_entity_name = False
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        self._entry = hap.config_entry
+        self._attr_unique_id = f"{self._entry.entry_id}_warp_proxy_remaining"
+        self._attr_name = "WARP proxy time remaining"
+
+    async def async_added_to_hass(self) -> None:
+        """Refresh the countdown every 30 seconds."""
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass,
+                self._refresh_countdown,
+                timedelta(seconds=30),
+            )
+        )
+
+    def _refresh_countdown(self, _now: datetime) -> None:
+        self.async_write_ha_state()
+
+    @property
+    def native_value(self) -> float | None:
+        expiry = self._entry.options.get("proxy_expires_at")
+        if not expiry or not self._entry.options.get("use_warp_proxy", False):
+            return None
+        return round(max(0, expiry - time.time()) / 60, 1)
