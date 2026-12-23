@@ -4,8 +4,10 @@ import asyncio
 from collections.abc import Callable
 import logging
 import math
+import time
 from typing import Any
 
+import httpx2
 from homematicip.async_home import AsyncHome
 from homematicip.auth import Auth
 from homematicip.base.enums import EventType
@@ -24,9 +26,20 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.httpx_client import (
+    create_async_httpx_client,
+    get_async_client,
+)
 
 from .const import (
+    CONF_API_TOKEN,
+    CONF_GATEWAY_HOST,
+    CONF_PROXY_DURATION,
+    CONF_PROXY_EXPIRES_AT,
+    CONF_USE_WARP_PROXY,
+    DEFAULT_GATEWAY_HOST,
+    DEFAULT_PROXY_DURATION,
     DOMAIN,
     HMIPC_AUTHTOKEN,
     HMIPC_HAPID,
@@ -36,6 +49,8 @@ from .const import (
     SIGNAL_ARMING_BLOCKED,
 )
 from .errors import HmipcConnectionError
+from .gateway import WarpGatewayCoordinator, validate_gateway_host
+from .proxy_transport import WarpProxyAsyncHome, WarpProxyConnectionContext
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,16 +82,43 @@ class HomematicipAuth:
         """Initialize HomematicIP Cloud client registration."""
         self.hass = hass
         self.config = config
+        self._httpx_client: httpx2.AsyncClient | None = None
+        self._owns_httpx_client = False
+        self._proxy_context = False
 
     async def async_setup(self) -> bool:
         """Connect to HomematicIP for registration."""
         try:
+            if self.config.get(CONF_USE_WARP_PROXY):
+                gateway_host = validate_gateway_host(
+                    self.config.get(CONF_GATEWAY_HOST, DEFAULT_GATEWAY_HOST)
+                )
+                api_token = self.config.get(CONF_API_TOKEN, "")
+                if len(api_token) < 32:
+                    return False
+                self._httpx_client = create_warp_httpx_client(
+                    self.hass, gateway_host, api_token
+                )
+                self._owns_httpx_client = True
+                self._proxy_context = True
             self.auth = await self.get_auth(
-                self.hass, self.config.get(HMIPC_HAPID), self.config.get(HMIPC_PIN)
+                self.hass,
+                self.config.get(HMIPC_HAPID),
+                self.config.get(HMIPC_PIN),
+                self._httpx_client,
+                self._proxy_context,
             )
-        except HmipcConnectionError:
+        except (HmipcConnectionError, ValueError):
+            await self.async_close()
             return False
         return self.auth is not None
+
+    async def async_close(self) -> None:
+        """Close a proxy-bound registration client."""
+        if self._owns_httpx_client and self._httpx_client is not None:
+            await self._httpx_client.aclose()
+        self._httpx_client = None
+        self._owns_httpx_client = False
 
     async def async_checkbutton(self) -> bool:
         """Check blue butten has been pressed."""
@@ -90,17 +132,29 @@ class HomematicipAuth:
         try:
             authtoken = await self.auth.request_auth_token()
             self.client_id = await self.auth.confirm_auth_token(authtoken)
+            return authtoken
         except HmipConnectionError:
             return False
-        return authtoken
+        finally:
+            await self.async_close()
 
-    async def get_auth(self, hass: HomeAssistant, hapid, pin):
+    async def get_auth(
+        self,
+        hass: HomeAssistant,
+        hapid,
+        pin,
+        client_session: httpx2.AsyncClient | None = None,
+        proxy_context: bool = False,
+    ):
         """Create a HomematicIP access point object."""
-        context = await build_context_async(hass, hapid, None)
+        client_session = client_session or get_async_client(hass)
+        context = await build_context_async(
+            hass, hapid, None, client_session, proxy_context
+        )
         connection = RestConnection(
             context,
             log_status_exceptions=False,
-            httpx_client_session=get_async_client(hass),
+            httpx_client_session=client_session,
         )
         # hass.loop
         auth = Auth(connection, context.client_auth_token, hapid)
@@ -135,6 +189,11 @@ class HomematicipHAP:
         self.hmip_device_by_entity_id: dict[str, Any] = {}
         self.reset_connection_listener: Callable | None = None
         self.arming_blocked = False
+        self._httpx_client: httpx2.AsyncClient | None = None
+        self._owns_httpx_client = False
+        self._use_warp_proxy = False
+        self.warp_coordinator: WarpGatewayCoordinator | None = None
+        self._proxy_timer_unsub: Callable[[], None] | None = None
 
     @callback
     def async_set_arming_blocked(self, blocked: bool) -> None:
@@ -149,6 +208,8 @@ class HomematicipHAP:
         # The cloud throttles the public IP after a 429 and every request during the
         # block extends it, so a setup retry must not touch the cloud until it is over
         self._raise_if_throttled()
+        self._async_configure_proxy_timer_state()
+        await self._async_setup_transport()
         try:
             self.home = await self.get_hap(
                 self.hass,
@@ -158,13 +219,17 @@ class HomematicipHAP:
             )
 
         except HmipAuthenticationError as err:
+            await self._async_close_httpx_client()
             raise ConfigEntryAuthFailed from err
         except HmipThrottlingError as err:
+            await self._async_close_httpx_client()
             self._raise_if_throttled(err)
             raise ConfigEntryNotReady from err
         except HmipcConnectionError as err:
+            await self._async_close_httpx_client()
             raise ConfigEntryNotReady from err
         except Exception as err:  # noqa: BLE001
+            await self._async_close_httpx_client()
             _LOGGER.error("Error connecting with HomematicIP Cloud: %s", err)
             return False
 
@@ -179,8 +244,106 @@ class HomematicipHAP:
         await self.hass.config_entries.async_forward_entry_setups(
             self.config_entry, PLATFORMS
         )
+        self._async_schedule_proxy_expiry()
 
         return True
+
+    def _async_configure_proxy_timer_state(self) -> None:
+        """Expire a persisted temporary proxy mode after a Home Assistant restart."""
+        options = dict(self.config_entry.options)
+        expires_at = options.get(CONF_PROXY_EXPIRES_AT)
+        if (
+            options.get(CONF_USE_WARP_PROXY)
+            and isinstance(expires_at, (int, float))
+            and expires_at <= time.time()
+        ):
+            options[CONF_USE_WARP_PROXY] = False
+            options.pop(CONF_PROXY_EXPIRES_AT, None)
+            self.hass.config_entries.async_update_entry(
+                self.config_entry, options=options
+            )
+
+    async def _async_setup_transport(self) -> None:
+        """Prepare the dedicated WARP transport or the normal HA client."""
+        options = self.config_entry.options
+        self._use_warp_proxy = bool(options.get(CONF_USE_WARP_PROXY, False))
+        gateway_host = validate_gateway_host(
+            options.get(CONF_GATEWAY_HOST, DEFAULT_GATEWAY_HOST)
+        )
+        api_token = options.get(CONF_API_TOKEN, "")
+        if api_token:
+            self.warp_coordinator = WarpGatewayCoordinator(
+                self.hass, gateway_host, api_token
+            )
+            await self.warp_coordinator.async_refresh()
+
+        if not self._use_warp_proxy:
+            self._httpx_client = get_async_client(self.hass)
+            return
+
+        if len(api_token) < 32:
+            raise ConfigEntryNotReady(
+                "Configure a WARP gateway token with at least 32 characters"
+            )
+        if (
+            self.warp_coordinator is None
+            or not self.warp_coordinator.data
+            or not self.warp_coordinator.data.get("proxy_healthy")
+        ):
+            raise ConfigEntryNotReady(
+                "WARP gateway is unavailable or its egress path is not healthy"
+            )
+        self._httpx_client = create_warp_httpx_client(
+            self.hass, gateway_host, api_token
+        )
+        self._owns_httpx_client = True
+
+    async def _async_close_httpx_client(self) -> None:
+        """Close only the per-entry proxy client, never HA's shared client."""
+        if self._owns_httpx_client and self._httpx_client is not None:
+            await self._httpx_client.aclose()
+        self._httpx_client = None
+        self._owns_httpx_client = False
+
+    def _async_schedule_proxy_expiry(self) -> None:
+        """Schedule automatic return to direct mode when the timer expires."""
+        if self._proxy_timer_unsub is not None:
+            self._proxy_timer_unsub()
+            self._proxy_timer_unsub = None
+        options = self.config_entry.options
+        expires_at = options.get(CONF_PROXY_EXPIRES_AT)
+        if (
+            not options.get(CONF_USE_WARP_PROXY)
+            or not isinstance(expires_at, (int, float))
+        ):
+            return
+        self._proxy_timer_unsub = async_call_later(
+            self.hass,
+            max(0, expires_at - time.time()),
+            self._async_proxy_timer_expired,
+        )
+
+    @callback
+    def _async_proxy_timer_expired(self, _now) -> None:
+        """Handle the temporary proxy timer."""
+        self.hass.async_create_task(self._async_expire_proxy_mode())
+
+    async def _async_expire_proxy_mode(self) -> None:
+        """Persist direct mode and reload this config entry only."""
+        options = dict(self.config_entry.options)
+        expires_at = options.get(CONF_PROXY_EXPIRES_AT)
+        if (
+            not options.get(CONF_USE_WARP_PROXY)
+            or not isinstance(expires_at, (int, float))
+            or expires_at > time.time()
+        ):
+            return
+        options[CONF_USE_WARP_PROXY] = False
+        options.pop(CONF_PROXY_EXPIRES_AT, None)
+        self.hass.config_entries.async_update_entry(
+            self.config_entry, options=options
+        )
+        await self.hass.config_entries.async_reload(self.config_entry.entry_id)
 
     def _raise_if_throttled(self, cause: Exception | None = None) -> None:
         """Raise ConfigEntryNotReady while the cloud throttles this IP."""
@@ -377,6 +540,9 @@ class HomematicipHAP:
     async def async_reset(self) -> bool:
         """Close the websocket connection."""
         self._ws_close_requested = True
+        if self._proxy_timer_unsub is not None:
+            self._proxy_timer_unsub()
+            self._proxy_timer_unsub = None
         if self._get_state_task is not None:
             self._get_state_task.cancel()
         await self.home.disable_events_async()
@@ -384,6 +550,7 @@ class HomematicipHAP:
         await self.hass.config_entries.async_unload_platforms(
             self.config_entry, PLATFORMS
         )
+        await self._async_close_httpx_client()
         self.hmip_device_by_entity_id = {}
         return True
 
@@ -435,7 +602,17 @@ class HomematicipHAP:
         name: str | None,
     ) -> AsyncHome:
         """Create a HomematicIP access point object."""
-        home = AsyncHome()
+        options = self.config_entry.options
+        if self._use_warp_proxy:
+            gateway_host = validate_gateway_host(
+                options.get(CONF_GATEWAY_HOST, DEFAULT_GATEWAY_HOST)
+            )
+            home = WarpProxyAsyncHome(
+                f"http://{gateway_host}:8080",
+                options[CONF_API_TOKEN],
+            )
+        else:
+            home = AsyncHome()
 
         home.name = name
         # Use the title of the config entry as title for the home.
@@ -443,8 +620,14 @@ class HomematicipHAP:
         home.modelType = "HomematicIP Cloud Home"
 
         try:
-            context = await build_context_async(hass, hapid, authtoken)
-            home.init_with_context(context, True, get_async_client(hass))
+            context = await build_context_async(
+                hass,
+                hapid,
+                authtoken,
+                self._httpx_client,
+                self._use_warp_proxy,
+            )
+            home.init_with_context(context, True, self._httpx_client)
             await home.get_current_state_async()
         except HmipAuthenticationError, HmipThrottlingError:
             raise
