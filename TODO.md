@@ -16,7 +16,9 @@ This file is the source of truth for project progress. Completed items are struc
 
 - [x] Migrate the WARP container from the legacy addons folder to apps/warp_gateway.
 - [x] Add app-level README.md, DOCS.md, and CHANGELOG.md.
+- [x] Add the required root repository.yaml with repository name, URL and maintainer.
 - [x] Add the official My Home Assistant repository-add badge to the root README.
+- [x] Add the direct My Home Assistant app-page badge using the verified Supervisor repository ID.
 - [x] Add a HACS custom-repository button to the root README.
 - [x] Pin app minimum Core version to 2026.12.3, the latest stable Core verified on 2026-12-23.
 - [x] Add official-format 128×128 PNG app icon. **Review:** PNG asset committed and app validator checks its presence.
@@ -49,6 +51,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Build app images successfully for amd64 and aarch64 in GitHub Actions. **Review:** Image build success only; no HAOS runtime or packet-capture validation yet.
 - [ ] Install and test the app on HAOS Raspberry Pi 5.
 - [ ] Validate WARP daemon, D-Bus, CloudflareWARP interface and local WARP DNS stub on-device.
+- [x] Derive the Supervisor repository ID and set the matching internal app hostname as the integration default. **Review:** ID d8576d56 is SHA-1-derived from the canonical repository URL; actual DNS resolution remains a live HAOS test.
 - [ ] Verify app-to-app hostname resolution from Home Assistant Core.
 - [ ] Review AppArmor profile and Supervisor security rating on a real HAOS host.
 - [ ] Complete packet-capture tests proving no IPv4, IPv6 or DNS leakage when WARP is disconnected.
@@ -89,6 +92,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Run the App metadata, translation, Python compile, shell syntax and dual-architecture Docker build checks. **Review:** amd64 and aarch64 image builds passed on the 0.2.0-alpha1 app commit.
 - [x] Unit-test management API bearer authentication, reconnect cooldown enforcement and IP-change result reporting.
 - [ ] Add persistence and concurrent reconnect serialization tests.
+- [x] Run a CI import smoke test against the exact Home Assistant Core 2026.12.3 and homematicip 2.23.1 dependencies. **Review:** Import of config flow, transport, entities, diagnostics and gateway modules passed.
 - [ ] Test real HTTP CONNECT success, authentication failure, timeout, malformed requests and TLS verification.
 - [ ] Test WebSocket handshake, proxy failure, reconnect, cancellation and session cleanup.
 - [ ] Prove ordinary Home Assistant traffic does not traverse WARP.
