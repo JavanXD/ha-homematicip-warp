@@ -7,7 +7,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Create public monorepo and document the intended traffic-isolation architecture.
 - [x] Bootstrap a mirror of the Home Assistant Homematic IP Cloud integration.
 - [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
-- [ ] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. (Unit tests added; awaiting CI pass. Upstream layout drift coverage still outstanding.)
+- [ ] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. (Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation; final CI rerun pending.)
 - [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices.
 - [ ] Pin sync to a recorded upstream commit and use reviewed updates rather than silently tracking an unreviewed moving branch.
 - [ ] Add CI for formatting, linting, typing, unit tests, and Home Assistant integration validation.
@@ -15,8 +15,8 @@ This file is the source of truth for project progress. Completed items are struc
 ## 1. Architecture and threat model
 
 - [x] Specify gateway reconnect and diagnostic entity requirements.
-- [ ] Verify Cloudflare WARP Linux/container support and supported operating modes against current vendor documentation.
-- [ ] Verify the exact Homematic IP client transport implementation, including REST, WebSocket, registration, and reconnect paths.
+- [x] Review Cloudflare's official Linux package, ARM64 support, and client-mode documentation. **Review:** Local proxy mode is rejected because Cloudflare documents a 10-second request timeout; container-specific WARP routing still requires an ARM64 proof of concept.
+- [x] Review the exact Homematic IP transport implementation, including REST, WebSocket, registration, and reconnect paths. **Review:** REST uses injected HTTPX2; WebSocket creates its own aiohttp session; recovery host lookup can use a separate direct client. All three require per-entry proxy handling.
 - [ ] Write threat model: trust boundaries, API authentication, secrets, exposed ports, DNS, IPv4/IPv6, and failure modes.
 - [ ] Decide add-on networking model and prove the proxy is reachable only from the intended Home Assistant network.
 - [ ] Define fail-closed behaviour and ensure no direct fallback is possible when proxy mode is enabled.
@@ -36,7 +36,7 @@ This file is the source of truth for project progress. Completed items are struc
 
 ## 3. Homematic IP custom integration
 
-- [ ] Add a durable overlay/patch mechanism applied after every upstream sync.
+- [x] Add a durable overlay/patch mechanism applied after every upstream sync. **Review:** Unified diffs live outside the generated integration directory, are checked as a group, and fail closed when upstream context changes. CI and upstream sync both apply the overlays.
 - [ ] Add per-config-entry proxy configuration, defaulting to disabled for backwards compatibility.
 - [ ] Route REST and registration requests through the proxy using a dedicated client, not Home Assistant's global HTTP client.
 - [ ] Route WebSocket connections through the same proxy, including reconnects.
@@ -79,6 +79,14 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Create a versioned release only after all critical tests pass.
 
 ## Review log
+
+### 2026-12-23: Step 2 review, Cloudflare and Homematic transport
+- Reviewed Cloudflare's official Linux and client-mode documentation. Local proxy mode is rejected because requests exceeding ten seconds are dropped; the persistent Homematic WebSocket makes that unsuitable. The candidate design is a full WARP tunnel isolated inside the add-on container, with an HTTP CONNECT proxy sharing that container network namespace. This remains a proposal until tested on ARM64 Home Assistant OS.
+- Reviewed the pinned Homematic IP client source. REST/initial lookup uses an injected HTTPX2 client, WebSocket creates a separate aiohttp session without a proxy, and recovery URL lookup does not reuse the initial client. A REST-only proxy patch would leak WebSocket/recovery traffic.
+- Refined the integration design to use per-config-entry clients and adapters. No global HTTP client, process-wide proxy environment, or global module monkey-patching is permitted.
+- Added ADR-0001 and ADR-0002 with explicit constraints and proof-of-concept acceptance criteria.
+- Added a durable unified-diff overlay runner so future proxy patches survive upstream mirror refreshes and fail closed on upstream drift.
+- CI exposed an unsafe substring replacement in the sync script (`INTEGRATION_DOMAIN` could match `DOMAIN`). The rewrite now requires exactly one complete `DOMAIN = ...` line. The final regression run is pending.
 
 ### 2026-12-23: Step 1 review, sync reliability and CI
 - Added a staging-and-validation path to the upstream sync script. It validates the upstream domain and expected constant before replacing the current mirror, and restores the previous mirror if the final directory swap fails.
