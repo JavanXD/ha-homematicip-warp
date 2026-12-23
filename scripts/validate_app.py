@@ -74,8 +74,8 @@ def main() -> int:
         raise SystemExit("Missing HACS repository badge.")
     if "supervisor_apps.svg" not in readme or "redirect/supervisor_apps/" not in readme:
         raise SystemExit("Missing My Home Assistant Apps page badge.")
-    if "Use WARP proxy" not in readme:
-        raise SystemExit("Missing proxy mode switch documentation.")
+    if "Use WARP proxy" not in readme or "WARP proxy duration" not in readme:
+        raise SystemExit("Missing proxy mode switch or timer documentation.")
 
     if (ROOT / "addons" / "warp_gateway").exists():
         raise SystemExit("Legacy addons/warp_gateway directory still exists.")
