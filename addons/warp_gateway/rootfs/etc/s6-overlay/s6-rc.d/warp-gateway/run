@@ -21,6 +21,19 @@ ln -sfn /data/warp /var/lib/cloudflare-warp
 dbus-daemon --system --nofork --nopidfile &
 DBUS_PID=$!
 
+dbus_ready=0
+for _ in $(seq 1 10); do
+  if [[ -S /run/dbus/system_bus_socket ]]; then
+    dbus_ready=1
+    break
+  fi
+  sleep 1
+done
+if [[ "$dbus_ready" -ne 1 ]]; then
+  bashio::log.error "Private D-Bus did not become ready."
+  exit 1
+fi
+
 /bin/warp-svc --accept-tos &
 WARP_PID=$!
 
