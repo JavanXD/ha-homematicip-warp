@@ -69,6 +69,9 @@
       },
       "warp_proxy_selected": {
         "name": "Homematic IP using WARP"
+      },
+      "warp_connected": {
+        "name": "WARP tunnel connected"
       }
     },
     "event": {
@@ -206,6 +209,9 @@
       },
       "warp_proxy_remaining": {
         "name": "WARP proxy time remaining"
+      },
+      "warp_proxy_latency": {
+        "name": "WARP proxy latency"
       }
     },
     "button": {
