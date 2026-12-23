@@ -34,7 +34,7 @@ The app uses Cloudflare's headless `cloudflare-mesh` package. Its WARP registrat
 
 ## Internal endpoints
 
-The app exposes services only on the Home Assistant app network. Both host port mappings are disabled. Do not enable public or host port forwarding. The example hostname uses the app slug; Supervisor may expose a repository-prefixed alias. Confirm the actual alias from the Home Assistant Core container and set it in the integration's gateway hostname option if necessary.
+The app exposes services only on the Home Assistant app network. Both host port mappings are disabled. Do not enable public or host port forwarding. The default hostname is d8576d56-homematicip-warp-gateway. Home Assistant derives the eight-character repository ID from the lowercase repository URL and uses it as the app's internal DNS prefix. Keep the repository URL stable; changing it changes the internal hostname.
 
 | Service | Internal endpoint | Authentication |
 |---|---|---|
