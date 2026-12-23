@@ -102,6 +102,8 @@ This file is the source of truth for project progress. Completed items are struc
 
 ## 7. Documentation and release
 
+- [ ] Future enhancement: evaluate multiple per-entry egress profiles (WARP, user-supplied WireGuard/VPS exit, or a mobile uplink) if WARP reconnects do not yield a different IP. Keep the same fail-closed and temporary-duration semantics.
+
 - [x] Update root README with Home Assistant and HACS install badges, proxy mode semantics, timer behaviour and current validation status.
 - [x] Document app configuration, API endpoints, proxy allowlist and reconnect limitations.
 - [x] Document that WARP reconnect does not guarantee a new egress IP.
