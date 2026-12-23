@@ -80,7 +80,7 @@ def _warp_status() -> tuple[bool, str]:
     except (OSError, subprocess.TimeoutExpired):
         return False, "WARP status command failed"
     connected = result.returncode == 0 and bool(
-        re.search(r"\\bconnected\\b", output, re.IGNORECASE)
+        re.search(r"\bconnected\b", output, re.IGNORECASE)
     )
     return connected, output[-1000:]
 
