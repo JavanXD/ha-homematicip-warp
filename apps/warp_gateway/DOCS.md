@@ -27,6 +27,7 @@ Set the result as `api_token` in the app configuration. Use the same token when 
 
 | Option | Required | Description |
 |---|---:|---|
+| `accept_tos` | Yes | Explicitly confirms acceptance of Cloudflare's terms before WARP registration. Default: false. |
 | `api_token` | Yes | Shared secret for the proxy and management API. Minimum 32 characters. |
 
 The app uses Cloudflare's headless `cloudflare-mesh` package. Its WARP registration is persisted in the app's private `/data` directory.
@@ -80,10 +81,11 @@ These Home Assistant entities are implemented in the custom integration. Their r
 ## First start
 
 1. Review Cloudflare's terms of service.
-2. Generate a strong API token and set `api_token`.
-3. Start the app.
-4. Review the app logs. WARP must connect and the `CloudflareWARP` interface must exist before the proxy is started.
-5. Confirm the API reports a healthy proxied egress before connecting the integration.
+2. Set `accept_tos` to true after reviewing Cloudflare's terms.
+3. Generate a strong API token and set `api_token`.
+4. Start the app.
+5. Review the app logs. WARP must connect and the `CloudflareWARP` interface must exist before the proxy is started.
+6. Confirm the API reports a healthy proxied egress before connecting the integration.
 
 ## Troubleshooting
 
