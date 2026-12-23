@@ -19,8 +19,10 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Add the official My Home Assistant repository-add badge to the root README.
 - [x] Add a HACS custom-repository button to the root README.
 - [x] Pin app minimum Core version to 2026.12.3, the latest stable Core verified on 2026-12-23.
-- [ ] Add official-format PNG app icon and logo.
-- [ ] Add app translations and review AppArmor profile/security rating.
+- [x] Add official-format 128×128 PNG app icon. **Review:** PNG asset committed and app validator checks its presence.
+- [ ] Add official-format PNG logo.
+- [x] Add English and German translations for the app configuration option.
+- [ ] Review AppArmor profile and security rating on a real HAOS host.
 - [ ] Validate the app manifest against the current Supervisor schema and test install on HAOS.
 - [ ] Publish a multi-architecture GHCR image and release workflow after runtime validation.
 
@@ -30,12 +32,12 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Review Cloudflare's official Linux package, ARM64 support, and client-mode documentation. **Review:** Local proxy mode is rejected because Cloudflare documents a 10-second request timeout; container-specific WARP routing still requires an ARM64 proof of concept.
 - [x] Review the exact Homematic IP transport implementation, including REST, WebSocket, registration, and reconnect paths. **Review:** REST uses injected HTTPX2; WebSocket creates its own aiohttp session; recovery host lookup can use a separate direct client. All three require per-entry proxy handling.
 - [ ] Write threat model: trust boundaries, API authentication, secrets, exposed ports, DNS, IPv4/IPv6, and failure modes.
-- [ ] Decide add-on networking model and prove the proxy is reachable only from the intended Home Assistant network.
+- [ ] Decide App networking model and prove the proxy is reachable only from the intended Home Assistant network.
 - [ ] Define fail-closed behaviour and ensure no direct fallback is possible when proxy mode is enabled.
 
 ## 3. WARP Home Assistant App
 
-- [ ] Implement and runtime-validate the Home Assistant OS WARP add-on. (Experimental container bootstrap exists; multi-architecture image build and target-device runtime validation are pending.)
+- [ ] Implement and runtime-validate the Home Assistant WARP App. (Experimental container bootstrap exists; multi-architecture image build and target-device runtime validation are pending.)
 - [ ] Implement a private HTTP CONNECT proxy bound only to the internal add-on network.
 - [ ] Keep WARP tunnel routing isolated from host and other add-on traffic.
 - [ ] Add secure secret/configuration handling and least-privilege container settings.
@@ -78,7 +80,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [ ] Prove ordinary Home Assistant traffic does not traverse WARP.
 - [ ] Prove Homematic IP traffic cannot bypass the proxy when enabled.
 - [ ] Test egress IP probing through the proxy only.
-- [ ] Test add-on restart, WARP process crash, network loss, DNS failure, and recovery.
+- [ ] Test App restart, WARP process crash, network loss, DNS failure, and recovery.
 - [ ] Run HA config-flow, entity-registry, diagnostics, and unload/reload tests.
 
 ## 7. Documentation and release
@@ -98,7 +100,8 @@ This file is the source of truth for project progress. Completed items are struc
 - Verified stable Core 2026.12.3 for Raspberry Pi 5 64-bit and the default stable channel using the official stable version manifest. 2026.12.4 is still an unreleased milestone on this date.
 - Moved the app to apps/warp_gateway and added app README, DOCS, and CHANGELOG. Added official My Home Assistant repository-add and HACS repository buttons to the root README.
 - Added ADR-0003: per-config-entry Use WARP proxy switch. Off = direct Homematic IP Cloud; On = proxy-only with fail-closed behaviour; default Off. Direct Cloud access is explicitly not local Access Point access.
-- Review: presentation and repository layout migrated. PNG icon/logo, translations, AppArmor review, Supervisor schema validation, CI rerun, and live HAOS installation remain open. No proxy or switch implementation is claimed yet.
+- Added a custom 128×128 PNG icon and English/German option translations. The logo remains optional but is still planned.
+- Review: presentation and repository layout migrated. AppArmor review, Supervisor schema validation, CI rerun, and live HAOS installation remain open. No proxy or switch implementation is claimed yet. No proxy or switch implementation is claimed yet.
 
 
 
