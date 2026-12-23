@@ -36,7 +36,7 @@ CONF_API_TOKEN = "api_token"
 CONF_PROXY_DURATION = "proxy_duration"
 CONF_PROXY_EXPIRES_AT = "proxy_expires_at"
 
-DEFAULT_GATEWAY_HOST = "homematicip_warp_gateway"
+DEFAULT_GATEWAY_HOST = "d8576d56-homematicip-warp-gateway"
 DEFAULT_PROXY_DURATION = 60
 
 HMIPC_NAME = "name"
