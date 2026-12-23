@@ -42,7 +42,7 @@ def main() -> int:
     expected_dimensions = {"icon.png": (128, 128), "logo.png": (250, 100)}
     for filename, dimensions in expected_dimensions.items():
         png = (APP / filename).read_bytes()
-        if png[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+        if png[:8] != b"\x89PNG\r\n\x1a\n":
             raise SystemExit(f"{filename} is not a PNG file.")
         actual = struct.unpack(">II", png[16:24])
         if actual != dimensions:
