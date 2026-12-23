@@ -4,7 +4,7 @@
 
 The app now contains an authenticated HTTP CONNECT proxy, a local management API, and an owner-based IPv4/IPv6 egress firewall for the unprivileged proxy process. It is still experimental until the multi-architecture build, HAOS runtime, kill-switch and end-to-end integration tests pass.
 
-The custom integration does not yet consume this proxy. Do not configure the integration to use it until a release explicitly documents that support.
+The custom integration now contains the per-entry proxy transport and controls. However, the combined app/integration path has not yet been validated on a real HAOS installation. Keep this project experimental and do not use it for production traffic until the runtime and packet-capture tests pass.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ All endpoints require `Authorization: Bearer <api_token>`.
 
 `GET /api/v1/status`
 
-Returns WARP connection state, proxy health, current egress IP, country, Cloudflare colo, last successful probe, reconnect count, last reconnect result, and remaining reconnect cooldown.
+Returns WARP connection state, proxy health, current egress IP, country, Cloudflare colo, probe latency, last successful probe, reconnect count, last reconnect result, and remaining reconnect cooldown.
 
 The egress probe is performed through the authenticated local CONNECT proxy. It requires Cloudflare's trace response to report `warp=on`.
 
@@ -75,7 +75,7 @@ The custom integration will expose these controls per Homematic IP config entry:
 - When the switch is turned on with a non-zero duration, it automatically returns to direct mode when the timer expires. The remaining time and expiry timestamp will be visible as sensors.
 - **Reconnect WARP** button and diagnostics for WARP state, proxy health, egress IPv4/IPv6, country, colo, latency, last reconnect, IP-change result, and cooldown.
 
-These Home Assistant entities are not implemented yet. The app API is the prerequisite.
+These Home Assistant entities are implemented in the custom integration. Their runtime behaviour and timer recovery still require end-to-end HAOS testing.
 
 ## First start
 
