@@ -37,6 +37,7 @@ class SyncIntegrationTests(unittest.TestCase):
             self.source,
             self.destination,
             "abcdef0123456789",
+            "2026.12.3",
             self.core_root,
             self.root,
         )
@@ -46,6 +47,7 @@ class SyncIntegrationTests(unittest.TestCase):
         self.assertEqual(manifest["domain"], DOMAIN)
         self.assertEqual(manifest["version"], "0.1.0-dev.abcdef0")
         self.assertEqual(metadata["commit"], "abcdef0123456789")
+        self.assertEqual(metadata["ref"], "2026.12.3")
         self.assertIn(DOMAIN, (self.destination / "const.py").read_text())
         self.assertIn(
             "HomematicIP Cloud WARP",
@@ -72,6 +74,7 @@ class SyncIntegrationTests(unittest.TestCase):
                 self.source,
                 self.destination,
                 "abcdef0",
+                "2026.12.3",
                 self.core_root,
                 self.root,
             )
