@@ -69,6 +69,12 @@ def main() -> int:
         if label not in dockerfile:
             raise SystemExit(f"Missing Home Assistant image label: {label}")
 
+    repository = yaml.safe_load((ROOT / "repository.yaml").read_text(encoding="utf-8"))
+    if repository.get("url") != "https://github.com/JavanXD/ha-homematicip-warp":
+        raise SystemExit("Invalid Home Assistant Apps repository URL.")
+    if not repository.get("name") or not repository.get("maintainer"):
+        raise SystemExit("Missing Home Assistant Apps repository name or maintainer.")
+
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "supervisor_add_addon_repository.svg" not in readme:
         raise SystemExit("Missing official My Home Assistant repository badge.")
@@ -76,6 +82,8 @@ def main() -> int:
         raise SystemExit("Missing HACS repository badge.")
     if "supervisor_apps.svg" not in readme or "redirect/supervisor_apps/" not in readme:
         raise SystemExit("Missing My Home Assistant Apps page badge.")
+    if "supervisor_app.svg" not in readme or "d8576d56_homematicip_warp_gateway" not in readme:
+        raise SystemExit("Missing direct My Home Assistant app page badge.")
     if "Use WARP proxy" not in readme or "WARP proxy duration" not in readme:
         raise SystemExit("Missing proxy mode switch or timer documentation.")
 
