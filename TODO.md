@@ -80,7 +80,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Add WARP reconnect button and configurable proxy duration number.
 - [ ] Add independent IPv4 and IPv6 egress sensors.
 - [ ] Add tunnel uptime and reconnect-result detail where measurable.
-- [ ] Implement and test diagnostics redaction. Never expose API tokens, WARP registration data, auth tokens or full request URLs.
+- [x] Add an allowlist of WARP diagnostic fields. API token, WARP registration data, Homematic auth tokens and full request URLs are not returned. **Review:** Runtime diagnostic output still needs an HA test.
 
 ## 6. Tests and security validation
 
