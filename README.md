@@ -10,7 +10,8 @@ An experimental Home Assistant OS add-on and HACS custom integration that routes
 
 - `warp_gateway/`: Home Assistant OS add-on. Runs the WARP tunnel and exposes a private HTTP CONNECT proxy.
 - `custom_components/homematicip_cloud_warp/`: upstream-synchronised copy of Home Assistant's Homematic IP Cloud integration, with a small, isolated proxy patch.
-- `scripts/sync_upstream.py`: copies the integration from Home Assistant Core and applies only safe identity changes required for a parallel custom integration.
+- `scripts/sync_upstream.py`: copies the integration from Home Assistant Core and applies the identity changes required for a parallel custom integration.
+- `docs/gateway-diagnostics.md`: planned gateway reconnect button, status sensors, egress diagnostics, and local API security requirements.
 - `.github/workflows/upstream-sync.yml`: scheduled and manual upstream synchronisation with validation.
 
 ## Traffic model
@@ -28,4 +29,4 @@ The upstream integration and library are licensed by their respective maintainer
 
 ## Development
 
-The sync workflow currently bootstraps the integration mirror. Network proxying is a separate implementation phase and must be covered by tests for HTTP, WebSocket, proxy failure, reconnect, and direct-traffic isolation before release.
+The sync workflow bootstraps the integration mirror. Network proxying, the WARP gateway add-on, and Home Assistant control/diagnostic entities are not implemented yet. The reconnect and diagnostics design is documented in `docs/gateway-diagnostics.md`. Before release, test HTTP and WebSocket proxying, proxy failure, reconnect behaviour, egress verification, cooldown/rate limiting, and direct-traffic isolation.
