@@ -18,6 +18,54 @@ class ApplyPatchesTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
+    def _create_source_overlay(self, upstream_commit="abc123", files=None):
+        import json
+
+        destination = self.root / "custom_components" / "homematicip_cloud_warp"
+        destination.mkdir(parents=True)
+        (destination / "upstream.json").write_text(
+            '{"repository":"home-assistant/core","ref":"2026.12.3",'
+            '"commit":"abc123"}\n',
+            encoding="utf-8",
+        )
+        overlay_files = self.patch_dir / "files"
+        overlay_files.mkdir()
+        (overlay_files / "gateway.py").write_text(
+            "gateway implementation\n", encoding="utf-8"
+        )
+        manifest = {
+            "repository": "home-assistant/core",
+            "upstream_ref": "2026.12.3",
+            "upstream_commit": upstream_commit,
+            "destination": "custom_components/homematicip_cloud_warp",
+            "files": files or ["gateway.py"],
+        }
+        (self.patch_dir / "overlay.json").write_text(
+            json.dumps(manifest), encoding="utf-8"
+        )
+        return destination
+
+    def test_pinned_source_overlay_is_copied(self) -> None:
+        destination = self._create_source_overlay()
+        applied = apply_patches(self.root, self.patch_dir)
+        self.assertEqual(
+            (destination / "gateway.py").read_text(encoding="utf-8"),
+            "gateway implementation\n",
+        )
+        self.assertEqual(len(applied), 2)
+
+    def test_source_overlay_rejects_upstream_drift(self) -> None:
+        destination = self._create_source_overlay(upstream_commit="other")
+        with self.assertRaises(SystemExit):
+            apply_patches(self.root, self.patch_dir)
+        self.assertFalse((destination / "gateway.py").exists())
+
+    def test_source_overlay_rejects_path_traversal(self) -> None:
+        destination = self._create_source_overlay(files=["../escape.py"])
+        with self.assertRaises(SystemExit):
+            apply_patches(self.root, self.patch_dir)
+        self.assertFalse((self.root / "escape.py").exists())
+
     def test_patch_applies_after_check(self) -> None:
         (self.patch_dir / "0001-example.patch").write_text(
             "--- a/config.txt\n"
