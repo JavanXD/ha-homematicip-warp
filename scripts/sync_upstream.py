@@ -15,12 +15,13 @@ UPSTREAM_DOMAIN = "homematicip_cloud"
 
 
 def sync_integration(
-    source: Path, destination: Path, upstream_sha: str, core_root: Path
+    source: Path, destination: Path, upstream_sha: str, core_root: Path, repo_root: Path
 ) -> None:
     """Stage, validate, and atomically replace the mirrored integration."""
     source = source.resolve()
     destination = destination.resolve()
     core_root = core_root.resolve()
+    repo_root = repo_root.resolve()
 
     manifest_source = source / "manifest.json"
     const_source = source / "const.py"
@@ -112,7 +113,7 @@ def sync_integration(
         if backup.exists():
             shutil.rmtree(backup)
 
-    licenses = Path("LICENSES")
+    licenses = repo_root / "LICENSES"
     licenses.mkdir(exist_ok=True)
     upstream_license = core_root / "LICENSE"
     if upstream_license.is_file():
@@ -130,7 +131,9 @@ def main() -> int:
     parser.add_argument("--upstream-sha", required=True)
     parser.add_argument("--core-root", type=Path, required=True)
     args = parser.parse_args()
-    sync_integration(args.source, args.destination, args.upstream_sha, args.core_root)
+    sync_integration(
+        args.source, args.destination, args.upstream_sha, args.core_root, Path.cwd()
+    )
     return 0
 
 
