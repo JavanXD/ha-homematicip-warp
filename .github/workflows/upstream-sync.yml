@@ -40,7 +40,7 @@ jobs:
             --source upstream/core/homeassistant/components/homematicip_cloud \
             --destination custom_components/homematicip_cloud_warp \
             --core-root upstream/core \
-            --upstream-sha "$(git -C upstream/core rev-parse HEAD)" \\
+            --upstream-sha "$(git -C upstream/core rev-parse HEAD)" \
             --upstream-ref "2026.12.3"
 
       - name: Apply project-owned overlays
