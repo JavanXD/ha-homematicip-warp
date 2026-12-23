@@ -24,29 +24,34 @@ ensure_family_firewall() {
   local first_rule
 
   "$tool" -N "$FAILSAFE_CHAIN" 2>/dev/null || true
-  if ! "$tool" -S "$FAILSAFE_CHAIN" 2>/dev/null | grep -Fqx -- "-A $FAILSAFE_CHAIN -j REJECT"; then
+  if ! "$tool" -C "$FAILSAFE_CHAIN" -j REJECT 2>/dev/null; then
     "$tool" -I "$FAILSAFE_CHAIN" 1 -j REJECT
   fi
   "$tool" -N "$GATEWAY_CHAIN" 2>/dev/null || true
 
-  rules="$("$tool" -S "$GATEWAY_CHAIN" 2>/dev/null || true)"
-  for required in "-o lo -j ACCEPT" "-o $WARP_INTERFACE -j ACCEPT" \
-      "-p udp --dport 53 -j REJECT" "-p tcp --dport 53 -j REJECT" \
-      "-j REJECT"; do
-    if ! grep -Fqx -- "-A $GATEWAY_CHAIN $required" <<< "$rules"; then
+  valid=1
+  local -a required_rules=(
+    "-o lo -j ACCEPT"
+    "-o $WARP_INTERFACE -j ACCEPT"
+    "-p udp --dport 53 -j REJECT"
+    "-p tcp --dport 53 -j REJECT"
+    "-j REJECT"
+  )
+  for rule in "${required_rules[@]}"; do
+    if ! "$tool" -C "$GATEWAY_CHAIN" $rule 2>/dev/null; then
       valid=0
     fi
   done
 
   if [[ "$family" == "ipv4" ]]; then
     for subnet in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
-      if ! grep -Fqx -- "-A $GATEWAY_CHAIN -d $subnet -j ACCEPT" <<< "$rules"; then
+      if ! "$tool" -C "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT 2>/dev/null; then
         valid=0
       fi
     done
   else
     for subnet in fc00::/7 fe80::/10; do
-      if ! grep -Fqx -- "-A $GATEWAY_CHAIN -d $subnet -j ACCEPT" <<< "$rules"; then
+      if ! "$tool" -C "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT 2>/dev/null; then
         valid=0
       fi
     done
