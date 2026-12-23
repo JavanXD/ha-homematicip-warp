@@ -1,15 +1,25 @@
 """Support for HomematicIP Cloud switches."""
 
 from typing import Any, override
+import time
 
 from homematicip.base.enums import DeviceType
 from homematicip.group import ExtendedLinkedSwitchingGroup, SwitchingGroup
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import LIGHT_OWNED_DEVICE_TYPES, SWITCH_CHANNEL_TYPES
+from .const import (
+    CONF_PROXY_DURATION,
+    CONF_PROXY_EXPIRES_AT,
+    CONF_USE_WARP_PROXY,
+    DEFAULT_PROXY_DURATION,
+    LIGHT_OWNED_DEVICE_TYPES,
+    SWITCH_CHANNEL_TYPES,
+)
 from .entity import ATTR_GROUP_MEMBER_UNREACHABLE, HomematicipGenericEntity
 from .hap import HomematicIPConfigEntry, HomematicipHAP
 
@@ -24,10 +34,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up the HomematicIP switch from a config entry."""
     hap = config_entry.runtime_data
-    entities: list[HomematicipGenericEntity] = [
+    entities: list[SwitchEntity] = [
+        WarpProxySwitch(hap),
+        *[
         HomematicipGroupSwitch(hap, group)
         for group in hap.home.groups
         if isinstance(group, (ExtendedLinkedSwitchingGroup, SwitchingGroup))
+        ],
     ]
     for device in hap.home.devices:
         device_type = getattr(device, "deviceType", None)
@@ -54,6 +67,69 @@ async def async_setup_entry(
         )
 
     async_add_entities(entities)
+
+
+class WarpProxySwitch(SwitchEntity):
+    """Select direct Homematic Cloud or the isolated WARP proxy path."""
+
+    _attr_has_entity_name = False
+    _attr_name = "Use WARP proxy"
+    _attr_icon = "mdi:vpn"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        self._hap = hap
+        self._entry = hap.config_entry
+        self._attr_unique_id = f"{self._entry.entry_id}_use_warp_proxy"
+
+    @property
+    @override
+    def is_on(self) -> bool:
+        """Return the persisted transport mode."""
+        return bool(self._entry.options.get(CONF_USE_WARP_PROXY, False))
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose the current temporary proxy expiry."""
+        return {
+            "expires_at": self._entry.options.get(CONF_PROXY_EXPIRES_AT),
+            "duration_minutes": self._entry.options.get(
+                CONF_PROXY_DURATION, DEFAULT_PROXY_DURATION
+            ),
+        }
+
+    @override
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Enable WARP only after the gateway reports a healthy egress path."""
+        coordinator = self._hap.warp_coordinator
+        if coordinator is None:
+            raise HomeAssistantError(
+                "Configure the WARP gateway hostname and API token in integration options"
+            )
+        await coordinator.async_refresh()
+        if not coordinator.data or not coordinator.data.get("proxy_healthy"):
+            raise HomeAssistantError(
+                "WARP gateway is unavailable or its egress path is not healthy"
+            )
+        options = dict(self._entry.options)
+        options[CONF_USE_WARP_PROXY] = True
+        duration = int(options.get(CONF_PROXY_DURATION, DEFAULT_PROXY_DURATION))
+        if duration > 0:
+            options[CONF_PROXY_EXPIRES_AT] = time.time() + duration * 60
+        else:
+            options.pop(CONF_PROXY_EXPIRES_AT, None)
+        self.hass.config_entries.async_update_entry(self._entry, options=options)
+        await self.hass.config_entries.async_reload(self._entry.entry_id)
+
+    @override
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Return to direct Homematic IP Cloud access immediately."""
+        options = dict(self._entry.options)
+        options[CONF_USE_WARP_PROXY] = False
+        options.pop(CONF_PROXY_EXPIRES_AT, None)
+        self.hass.config_entries.async_update_entry(self._entry, options=options)
+        await self.hass.config_entries.async_reload(self._entry.entry_id)
 
 
 class HomematicipMultiSwitch(HomematicipGenericEntity, SwitchEntity):
