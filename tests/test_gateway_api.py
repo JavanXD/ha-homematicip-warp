@@ -69,7 +69,7 @@ class WarpManagementApiTests(unittest.TestCase):
         "run",
         return_value=SimpleNamespace(returncode=0, stdout="", stderr=""),
     )
-    @patch.object(gateway_api.time, "time", side_effect=[1000.0, 1001.0])
+    @patch.object(gateway_api.time, "time", side_effect=[1000.0, 1000.0, 1001.0])
     @patch.object(gateway_api.time, "monotonic", return_value=0.0)
     def test_reconnect_reports_ip_change_and_enforces_cooldown(
         self, _monotonic, _time, _run, _status, probe, _save
