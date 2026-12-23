@@ -31,7 +31,9 @@ def is_allowed_target(host: str, port: int) -> bool:
     normalized = host.rstrip(".").lower()
     if port not in ALLOWED_PORTS:
         return False
-    if normalized in ALLOWED_EXACT_HOSTS:
+    if normalized == "www.cloudflare.com":
+        return port == 443
+    if normalized in {"homematic.com", "homematic-ip.com"}:
         return True
     if not any(normalized.endswith(suffix) for suffix in ALLOWED_SUFFIXES):
         return False
