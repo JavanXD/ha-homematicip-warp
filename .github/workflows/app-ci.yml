@@ -6,6 +6,7 @@ on:
       - "apps/warp_gateway/**"
       - "tests/test_gateway_proxy.py"
       - "tests/test_gateway_api.py"
+      - "scripts/validate_app.py"
       - ".github/workflows/app-ci.yml"
   pull_request:
     paths:
