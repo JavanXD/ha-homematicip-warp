@@ -1,0 +1,57 @@
+"""Validate the public Home Assistant App metadata and presentation."""
+
+from pathlib import Path
+import sys
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "apps" / "warp_gateway"
+
+
+def main() -> int:
+    config = yaml.safe_load((APP / "config.yaml").read_text(encoding="utf-8"))
+    required = {"name", "version", "slug", "description", "arch"}
+    missing = required - config.keys()
+    if missing:
+        raise SystemExit(f"Missing required App keys: {sorted(missing)}")
+
+    if config["slug"] != "homematicip_warp_gateway":
+        raise SystemExit("Unexpected App slug.")
+    if config["version"] != "0.1.0-alpha1":
+        raise SystemExit("Unexpected App version.")
+    if config["homeassistant"] != "2026.12.3":
+        raise SystemExit("App minimum Core version is not the verified stable release.")
+    if set(config["arch"]) != {"aarch64", "amd64"}:
+        raise SystemExit("Unexpected App architecture list.")
+    if config.get("host_network", False):
+        raise SystemExit("The WARP App must not use host networking.")
+    if "NET_ADMIN" not in config.get("privileged", []):
+        raise SystemExit("NET_ADMIN must be explicitly declared.")
+    if "/dev/net/tun" not in config.get("devices", []):
+        raise SystemExit("/dev/net/tun must be explicitly mapped.")
+    if config.get("stage") != "experimental":
+        raise SystemExit("The App must remain marked experimental until validated.")
+
+    for filename in ("README.md", "DOCS.md", "CHANGELOG.md", "icon.png"):
+        if not (APP / filename).is_file():
+            raise SystemExit(f"Missing App presentation file: {filename}")
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    if "supervisor_add_addon_repository.svg" not in readme:
+        raise SystemExit("Missing official My Home Assistant repository badge.")
+    if "hacs_repository.svg" not in readme:
+        raise SystemExit("Missing HACS repository badge.")
+    if "ADR-0003" not in readme and "Use WARP proxy" not in readme:
+        raise SystemExit("Missing proxy mode switch documentation.")
+
+    if (ROOT / "addons" / "warp_gateway").exists():
+        raise SystemExit("Legacy addons/warp_gateway directory still exists.")
+
+    print("Home Assistant App metadata and presentation checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
