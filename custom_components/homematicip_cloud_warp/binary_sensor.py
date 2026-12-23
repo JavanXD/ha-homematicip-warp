@@ -311,12 +311,51 @@ async def async_setup_entry(
 
     entities.extend(
         [
+            WarpTunnelConnectedBinarySensor(hap),
             WarpProxyHealthyBinarySensor(hap),
             WarpLastReconnectIpChangedBinarySensor(hap),
             WarpProxySelectedBinarySensor(hap),
         ]
     )
     async_add_entities(entities)
+
+
+class WarpTunnelConnectedBinarySensor(BinarySensorEntity):
+    """Whether the Cloudflare WARP tunnel is connected."""
+
+    _attr_has_entity_name = False
+    _attr_name = "WARP tunnel connected"
+    _attr_icon = "mdi:vpn"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        self._coordinator = hap.warp_coordinator
+        self._attr_unique_id = f"{hap.config_entry.entry_id}_warp_connected"
+
+    async def async_added_to_hass(self) -> None:
+        if self._coordinator is not None:
+            self.async_on_remove(
+                self._coordinator.async_add_listener(self.async_write_ha_state)
+            )
+
+    @property
+    @override
+    def available(self) -> bool:
+        return bool(
+            self._coordinator is not None
+            and self._coordinator.last_update_success
+            and self._coordinator.data is not None
+        )
+
+    @property
+    @override
+    def is_on(self) -> bool:
+        return bool(
+            self._coordinator
+            and self._coordinator.data
+            and self._coordinator.data.get("warp_connected")
+        )
 
 
 class WarpProxyHealthyBinarySensor(BinarySensorEntity):
