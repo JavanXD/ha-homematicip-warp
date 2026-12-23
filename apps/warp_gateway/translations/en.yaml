@@ -1,0 +1,4 @@
+configuration:
+  accept_tos:
+    name: Accept Cloudflare Terms of Service
+    description: Confirm that you have reviewed and accept Cloudflare's terms before registering WARP.
