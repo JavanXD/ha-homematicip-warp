@@ -1,0 +1,4 @@
+configuration:
+  accept_tos:
+    name: Cloudflare-Nutzungsbedingungen akzeptieren
+    description: Bestätige, dass du die Nutzungsbedingungen von Cloudflare gelesen hast und WARP registriert werden darf.
