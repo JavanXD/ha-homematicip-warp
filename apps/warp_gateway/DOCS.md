@@ -2,58 +2,106 @@
 
 ## Current status
 
-This is an experimental proof of concept. It starts Cloudflare's official Linux WARP client inside the app container and stores its registration state under the app's private data directory.
+The app now contains an authenticated HTTP CONNECT proxy, a local management API, and an owner-based IPv4/IPv6 egress firewall for the unprivileged proxy process. It is still experimental until the multi-architecture build, HAOS runtime, kill-switch and end-to-end integration tests pass.
 
-It does **not** currently provide an HTTP proxy, route traffic for the Homematic integration, expose a management API, or create Home Assistant entities. Do not configure the integration to use this app yet.
+The custom integration does not yet consume this proxy. Do not configure the integration to use it until a release explicitly documents that support.
 
 ## Requirements
 
 - Home Assistant OS with Supervisor and the Apps feature.
 - Home Assistant Core 2026.12.3 or newer.
 - aarch64 (including Raspberry Pi 5 64-bit) or amd64.
-- Network access to Cloudflare's WARP registration and tunnel endpoints.
+- Network access to Cloudflare WARP registration and tunnel endpoints.
 - Acceptance of Cloudflare's terms of service.
+- A strong API token of at least 32 characters.
 
-## Configuration
+## App configuration
 
-| Option | Default | Description |
+Generate a token, for example on a trusted Linux/macOS terminal:
+
+```sh
+openssl rand -hex 32
+```
+
+Set the result as `api_token` in the app configuration. Use the same token when configuring the Homematic IP integration. Do not paste it into logs, screenshots, issue reports, or public diagnostics.
+
+| Option | Required | Description |
 |---|---:|---|
-| `accept_tos` | `false` | Explicitly confirms acceptance of Cloudflare's terms before WARP registration. |
+| `api_token` | Yes | Shared secret for the proxy and management API. Minimum 32 characters. |
 
-The app requests the NET_ADMIN Linux capability and maps /dev/net/tun. It does not use host networking, host D-Bus, host PID, or full host access.
+The app uses Cloudflare's headless `cloudflare-mesh` package. Its WARP registration is persisted in the app's private `/data` directory.
+
+## Internal endpoints
+
+The app exposes services only on the Home Assistant app network. Both host port mappings are disabled. Do not enable public or host port forwarding.
+
+| Service | Internal endpoint | Authentication |
+|---|---|---|
+| HTTP CONNECT proxy | `http://homematicip_warp_gateway:8080` | HTTP Basic, username `warp`, password = `api_token` |
+| Management API | `http://homematicip_warp_gateway:8765` | Bearer token |
+
+The proxy accepts CONNECT only. Its current destination allowlist is limited to Homematic Cloud domains (`*.homematic.com`, `*.homematic-ip.com`) and Cloudflare's trace endpoint (`www.cloudflare.com:443`). Allowed Homematic ports are 443, 6969, 8888, and 48335. It rejects private, loopback, link-local, reserved, and non-global resolved destination addresses.
+
+The app installs firewall rules for the dedicated unprivileged proxy UID. That UID may send public traffic only over the `CloudflareWARP` interface. Direct DNS to external resolvers is blocked; loopback WARP DNS and traffic to private app-network addresses are allowed. IPv4 and IPv6 are both covered. The WARP daemon itself runs separately and retains the direct network access it needs to establish the tunnel.
+
+This firewall design is a security boundary that still requires runtime verification on the target HAOS version. Do not treat a successful image build as proof that no traffic can leak.
+
+## Management API
+
+All endpoints require `Authorization: Bearer <api_token>`.
+
+### Read status
+
+`GET /api/v1/status`
+
+Returns WARP connection state, proxy health, current egress IP, country, Cloudflare colo, last successful probe, reconnect count, last reconnect result, and remaining reconnect cooldown.
+
+The egress probe is performed through the authenticated local CONNECT proxy. It requires Cloudflare's trace response to report `warp=on`.
+
+### Reconnect WARP
+
+`POST /api/v1/reconnect`
+
+Disconnects and reconnects the WARP client, waits up to 60 seconds, and probes the egress IP again through the proxy. Reconnect requests are serialized and limited by a five-minute cooldown. A successful reconnect does not guarantee a new egress IP; the response explicitly reports whether the observed IP changed.
+
+The API does not expose arbitrary shell commands or a generic proxy configuration endpoint.
+
+## Planned Home Assistant controls
+
+The custom integration will expose these controls per Homematic IP config entry:
+
+- **Use WARP proxy** switch. Off means direct Homematic IP Cloud traffic; On means proxy-only with no direct fallback.
+- **Proxy duration** number. Default 60 minutes; 0 disables automatic expiry.
+- When the switch is turned on with a non-zero duration, it automatically returns to direct mode when the timer expires. The remaining time and expiry timestamp will be visible as sensors.
+- **Reconnect WARP** button and diagnostics for WARP state, proxy health, egress IPv4/IPv6, country, colo, latency, last reconnect, IP-change result, and cooldown.
+
+These Home Assistant entities are not implemented yet. The app API is the prerequisite.
 
 ## First start
 
-1. Review Cloudflare's [Terms of Service](https://www.cloudflare.com/service-specific-terms-application-services/).
-2. Set accept_tos to true in the app configuration.
-3. Start the app manually.
-4. Review the app logs for WARP registration and connection status.
-
-The app may register a new WARP device on first start. The registration is stored persistently in the app's private data directory.
-
-## Planned operation
-
-The final design will expose a private HTTP CONNECT proxy to the Home Assistant network. The custom integration will use that proxy only for its own Homematic IP REST and WebSocket traffic.
-
-A dedicated Home Assistant switch will control the integration's transport mode:
-
-- **On:** route Homematic IP Cloud requests through the WARP proxy. If the proxy is unavailable, fail closed. Never fall back silently.
-- **Off:** disable the proxy and connect directly to Homematic IP Cloud using the normal Home Assistant network path.
-
-Off does not mean a local Access Point connection. This integration talks to Homematic IP Cloud; local Access Point communication would require a separate implementation.
-
-The app will also provide a reconnect action and read-only diagnostics. Reconnecting WARP does not guarantee a different public egress IP.
+1. Review Cloudflare's terms of service.
+2. Generate a strong API token and set `api_token`.
+3. Start the app.
+4. Review the app logs. WARP must connect and the `CloudflareWARP` interface must exist before the proxy is started.
+5. Confirm the API reports a healthy proxied egress before connecting the integration.
 
 ## Troubleshooting
 
-At this stage, only WARP daemon startup and registration are in scope. If startup fails, inspect the app logs and verify that the host supports /dev/net/tun and permits the requested NET_ADMIN capability.
+- If WARP does not connect, inspect the app logs and verify that `/dev/net/tun` and `NET_ADMIN` are available.
+- If the proxy does not start, verify that the WARP interface exists and the API token is at least 32 characters.
+- If DNS fails, do not disable the DNS firewall rules as a workaround. Check whether WARP's local DNS stub is active.
+- If status reports `proxy_healthy: false`, the app cannot confirm a WARP egress path. The proxy must remain fail-closed.
+- If a reconnect keeps the same egress IP, this is expected behaviour for WARP and does not mean the reconnect failed.
 
 ## Privacy and security
 
-The planned gateway must not expose its proxy or management API on the public internet. Credentials, registration tokens, private keys, and raw Homematic request URLs must never appear in logs or diagnostics.
+The proxy is not a general-purpose open proxy. It requires authentication, accepts only CONNECT, restricts destinations and ports, and is not published on a host port. API tokens, WARP registration credentials, and full request URLs must never be logged or included in diagnostics.
+
+The integration must use this proxy only for its own Homematic traffic. No global Home Assistant HTTP client, host route, or host DNS configuration may be changed.
 
 ## References
 
 - [Cloudflare WARP for Linux](https://developers.cloudflare.com/warp-client/get-started/linux/)
+- [Cloudflare headless Linux client](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/)
 - [Home Assistant App configuration](https://developers.home-assistant.io/docs/apps/reference/configuration/)
 - [Home Assistant App security](https://developers.home-assistant.io/docs/apps/guides/security/)
