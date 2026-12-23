@@ -675,6 +675,7 @@ async def async_setup_entry(
             WarpLastReconnectSensor(hap),
             WarpReconnectCountSensor(hap),
             WarpReconnectCooldownSensor(hap),
+            WarpProxyLatencySensor(hap),
             WarpProxyModeSensor(hap),
             WarpProxyExpirySensor(hap),
             WarpProxyRemainingSensor(hap),
@@ -1506,3 +1507,18 @@ class WarpProxyRemainingSensor(SensorEntity):
         if not expiry or not self._entry.options.get("use_warp_proxy", False):
             return None
         return round(max(0, expiry - time.time()) / 60, 1)
+
+
+
+class WarpProxyLatencySensor(WarpGatewaySensor):
+    """Round-trip time for the proxied Cloudflare egress probe."""
+
+    _attr_native_unit_of_measurement = "ms"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, hap: HomematicipHAP) -> None:
+        super().__init__(hap, "warp_proxy_latency", "WARP proxy latency")
+
+    @property
+    def native_value(self) -> float | None:
+        return self._data().get("latency_ms")
