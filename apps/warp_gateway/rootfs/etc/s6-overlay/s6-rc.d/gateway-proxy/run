@@ -11,7 +11,7 @@ if [[ ${#TOKEN} -lt 32 ]]; then
   bashio::log.error "api_token must contain at least 32 characters."
   exit 1
 fi
-install -d -m 0750 /run/gateway
+install -d -o root -g gateway -m 0750 /run/gateway
 printf '%s' "$TOKEN" > /run/gateway/api_token
 chown root:gateway /run/gateway/api_token
 chmod 0640 /run/gateway/api_token
