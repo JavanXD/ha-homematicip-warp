@@ -259,11 +259,12 @@ class Handler(BaseHTTPRequestHandler):
         token = _load_token()
         connected, status_text = _warp_status()
         proxy_listening = _proxy_listening()
-        probe = _get_probe(token)
         if not proxy_listening:
             probe = {"healthy": False, "error": "Proxy listener unavailable"}
         elif not connected:
             probe = {"healthy": False, "error": "WARP tunnel is disconnected"}
+        else:
+            probe = _get_probe(token)
         cooldown = max(
             0, int(RECONNECT_COOLDOWN - (time.time() - _LAST_RECONNECT_AT))
         )
