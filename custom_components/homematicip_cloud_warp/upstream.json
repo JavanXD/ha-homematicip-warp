@@ -1,7 +1,7 @@
 {
   "repository": "home-assistant/core",
   "path": "homeassistant/components/homematicip_cloud",
-  "ref": "dev",
-  "commit": "21d22a63d3193b03a325297a79d5786f585c84c2",
+  "ref": "2026.12.3",
+  "commit": "88cf139e2cae5a6b00e7c4ee747b0cf28178b572",
   "custom_domain": "homematicip_cloud_warp"
 }

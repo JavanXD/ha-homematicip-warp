@@ -6,9 +6,10 @@ from homematicip.base.enums import DoorCommand, DoorState, FunctionalChannelType
 from homematicip.group import ExtendedLinkedShutterGroup
 
 from homeassistant.components.cover import (
+    ATTR_POSITION,
+    ATTR_TILT_POSITION,
     CoverDeviceClass,
     CoverEntity,
-    CoverServiceArgument,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -109,7 +110,7 @@ class HomematicipBlindModule(HomematicipChannelCover):
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        position = kwargs[CoverServiceArgument.POSITION]
+        position = kwargs[ATTR_POSITION]
         # HmIP cover is closed:1 -> open:0
         level = 1 - position / 100.0
         channel = self.get_channel_or_raise()
@@ -118,7 +119,7 @@ class HomematicipBlindModule(HomematicipChannelCover):
     @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific tilt position."""
-        position = kwargs[CoverServiceArgument.TILT_POSITION]
+        position = kwargs[ATTR_TILT_POSITION]
         # HmIP slats is closed:1 -> open:0
         level = 1 - position / 100.0
         channel = self.get_channel_or_raise()
@@ -202,7 +203,7 @@ class HomematicipMultiCoverShutter(HomematicipChannelCover):
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        position = kwargs[CoverServiceArgument.POSITION]
+        position = kwargs[ATTR_POSITION]
         # HmIP cover is closed:1 -> open:0
         level = 1 - position / 100.0
         channel = self.get_channel_or_raise()
@@ -253,7 +254,7 @@ class HomematicipMultiCoverSlats(HomematicipMultiCoverShutter):
     @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific tilt position."""
-        position = kwargs[CoverServiceArgument.TILT_POSITION]
+        position = kwargs[ATTR_TILT_POSITION]
         # HmIP slats is closed:1 -> open:0
         level = 1 - position / 100.0
         channel = self.get_channel_or_raise()
@@ -375,7 +376,7 @@ class HomematicipCoverShutterGroup(HomematicipGenericEntity, CoverEntity):
     @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        position = kwargs[CoverServiceArgument.POSITION]
+        position = kwargs[ATTR_POSITION]
         # HmIP cover is closed:1 -> open:0
         level = 1 - position / 100.0
         if level == HMIP_COVER_CLOSED:
@@ -389,7 +390,7 @@ class HomematicipCoverShutterGroup(HomematicipGenericEntity, CoverEntity):
     @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific tilt position."""
-        position = kwargs[CoverServiceArgument.TILT_POSITION]
+        position = kwargs[ATTR_TILT_POSITION]
         # HmIP slats is closed:1 -> open:0
         level = 1 - position / 100.0
         await self._device.set_slats_level_async(level)
