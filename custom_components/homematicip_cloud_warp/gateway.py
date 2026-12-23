@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import ipaddress
+import logging
 import re
 from typing import Any
 
@@ -19,7 +20,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .const import DOMAIN
 
-_HOST_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+_HOST_LABEL = re.compile(r"^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$")
 
 
 def validate_gateway_host(value: str) -> str:
@@ -50,7 +51,7 @@ class WarpGatewayCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.session = async_get_clientsession(hass)
         super().__init__(
             hass,
-            logger=__import__("logging").getLogger(__name__),
+            logger=logging.getLogger(__name__),
             name=f"{DOMAIN} WARP gateway",
             update_interval=timedelta(seconds=30),
         )
