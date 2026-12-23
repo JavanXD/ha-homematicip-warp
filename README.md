@@ -34,7 +34,7 @@ The HACS button opens the custom repository dialog. The integration is based on 
 
 ## WARP proxy controls
 
-A Home Assistant switch controls the route used by this integration:
+The **Use WARP proxy** switch controls the route used by this integration:
 
 | Switch state | Homematic IP traffic |
 |---|---|
@@ -43,7 +43,7 @@ A Home Assistant switch controls the route used by this integration:
 
 Switching off means **direct cloud access**, not local communication with the physical Access Point. Local Access Point support is a different feature and is not implied by disabling the proxy.
 
-The switch persists its state per config entry and reloads only that integration entry. Existing users default to direct mode. The **WARP proxy duration** number defaults to 60 minutes; 0 means no automatic expiry. When the switch is turned on with a non-zero duration, it automatically returns to direct mode when the timer expires. The remaining time, expiry, egress IP, country, Cloudflare colo, reconnect count, cooldown, proxy health and last IP-change result are exposed as diagnostic entities. A **Reconnect WARP** button requests a tunnel reconnect, but a new public IP is not guaranteed.
+The **WARP proxy duration** number sets the automatic return timer. The switch persists its state per config entry and reloads only that integration entry. Existing users default to direct mode. The **WARP proxy duration** number defaults to 60 minutes; 0 means no automatic expiry. When the switch is turned on with a non-zero duration, it automatically returns to direct mode when the timer expires. The remaining time, expiry, egress IP, country, Cloudflare colo, reconnect count, cooldown, proxy health and last IP-change result are exposed as diagnostic entities. A **Reconnect WARP** button requests a tunnel reconnect, but a new public IP is not guaranteed.
 
 ## Architecture
 
