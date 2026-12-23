@@ -86,7 +86,7 @@ class SyncIntegrationTests(unittest.TestCase):
         sentinel = self.destination / "keep.txt"
         sentinel.write_text("keep me", encoding="utf-8")
         (self.source / "const.py").write_text(
-            'INTEGRATION_DOMAIN = "homematicip_cloud"\\n', encoding="utf-8"
+            'INTEGRATION_DOMAIN = "homematicip_cloud"\n', encoding="utf-8"
         )
 
         with self.assertRaises(SystemExit):
@@ -94,6 +94,7 @@ class SyncIntegrationTests(unittest.TestCase):
                 self.source,
                 self.destination,
                 "abcdef0",
+                "2026.12.3",
                 self.core_root,
                 self.root,
             )
