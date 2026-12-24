@@ -30,8 +30,10 @@ def main() -> int:
         raise SystemExit("The WARP App must not use host networking.")
     if config.get("boot") != "auto":
         raise SystemExit("The WARP App must start automatically after installation.")
-    if config.get("ports") != {"8080/tcp": None, "8765/tcp": None}:
-        raise SystemExit("Gateway ports must remain unpublished on the host.")
+    if "ports" in config or "ports_description" in config:
+        raise SystemExit("Gateway services must remain unpublished on the host.")
+    if config.get("watchdog") != "tcp://[HOST]:8765":
+        raise SystemExit("The watchdog must target the internal management API port.")
     if config.get("schema", {}).get("api_token") != "password":
         raise SystemExit("A required password-style API token must be configured.")
     if config.get("schema", {}).get("accept_tos") != "bool":
