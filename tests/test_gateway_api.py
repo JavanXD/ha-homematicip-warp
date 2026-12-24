@@ -52,9 +52,10 @@ class WarpFirewallTests(unittest.TestCase):
             root / "apps" / "warp_gateway" / "rootfs" / "etc" / "s6-overlay"
             / "s6-rc.d" / "gateway-proxy" / "run"
         ).read_text(encoding="utf-8")
-        self.assertIn("accept_count", script)
-        self.assertIn("grep -c ' -j ACCEPT'", script)
-        self.assertIn('if [[ "$accept_count" -ne 2 ]]; then', script)
+        self.assertIn("rule_count", script)
+        self.assertIn("grep -c '^-A '", script)
+        self.assertIn('if [[ "$rule_count" -ne 5 ]]; then', script)
+        self.assertIn("miss an injected RETURN or jump to another chain", script)
         self.assertIn('"$tool" -A "$GATEWAY_CHAIN" -o lo -j ACCEPT', script)
         self.assertIn('"$tool" -A "$GATEWAY_CHAIN" -o "$WARP_INTERFACE" -j ACCEPT', script)
         self.assertIn('"$tool" -A "$GATEWAY_CHAIN" -j REJECT', script)
