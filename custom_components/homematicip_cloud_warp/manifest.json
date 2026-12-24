@@ -14,12 +14,12 @@
   "documentation": "https://github.com/JavanXD/ha-homematicip-warp",
   "integration_type": "hub",
   "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/JavanXD/ha-homematicip-warp/issues",
   "loggers": [
     "homematicip"
   ],
   "requirements": [
     "homematicip>=2.23.1"
   ],
-  "version": "0.1.0-dev.88cf139",
-  "issue_tracker": "https://github.com/JavanXD/ha-homematicip-warp/issues"
+  "version": "0.1.0-dev.88cf139"
 }
