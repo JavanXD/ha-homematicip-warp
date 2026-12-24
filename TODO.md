@@ -100,7 +100,7 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Bootstrap a mirror of the Home Assistant Homematic IP Cloud integration.
 - [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
 - [x] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. **Review:** CI passed on Python 3.14. Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation.
-- [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices.
+- [x] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices. See `THIRD_PARTY_NOTICES.md` and `LICENSES/GPL-3.0-or-later.txt`; legal review remains open before distributing a combined work.
 - [x] Pin sync to stable Home Assistant Core 2026.12.3 and record the exact upstream commit. **Review:** Confirmed against the official stable channel manifest; Raspberry Pi 5 64-bit and default stable both report 2026.12.3.
 - [x] Add CI for linting, unit tests, and Home Assistant integration validation. **Review:** Added hassfest, Ruff (including security rules), yamllint, actionlint, ShellCheck, Hadolint and the Home Assistant App linter. Formatting and typing checks remain separate follow-up work.
 
@@ -117,7 +117,7 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Add official-format 250×100 PNG app logo. **Review:** PNG asset committed and app validator checks its presence. A refreshed scalable SVG brand mark is used by the repository README, and the Home Assistant app-store PNG assets have also been regenerated at the required 128×128 icon and 250×100 logo dimensions.
 - [x] Add English and German translations for the app configuration option.
 - [ ] Review AppArmor profile and security rating on a real HAOS host.
-- [ ] Validate the app manifest against the current Supervisor schema and test install on HAOS.
+- [x] Validate the app manifest against current App validation tooling. Real Supervisor/HAOS installation remains open.
 - [ ] Publish a multi-architecture GHCR image and release workflow after runtime validation.
 
 ## 2. Architecture and threat model
@@ -307,6 +307,11 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Evaluate HACS/Marketplace eligibility separately. **Review:** Home Assistant 2026.11+ Marketplace refuses repositories containing Home Assistant OS Apps; this combined repository cannot be added as an integration custom repository or catalog entry. Updated README to remove the misleading HACS badge and explain the limitation. Sources: https://www.home-assistant.io/integrations/marketplace and https://contributors.home-assistant.io/marketplace/reference/repository-structure/.
 - [ ] If Marketplace integration distribution is required, split `custom_components/homematicip_cloud_warp` into a dedicated public integration repository with its own `hacs.json`, README, releases and CI. Keep this repository as the App repository; do not try to make one repository serve both Marketplace types.
 
+### 2026-12-24: Marketplace validator and final candidate CI
+
+- The first Marketplace documentation change correctly removed the HACS repository badge, but the App validator still required it and failed with `Missing HACS repository badge.` Updated the validator to reject the obsolete badge and require the explicit Home Assistant 2026.11+ Marketplace limitation; added a regression test for the README contract.
+- Final candidate commit `aba62117fa4c586a07602c4fd680b45a68055d14` passed hassfest, Ruff, YAML/action validation, compile checks, all 32 unit tests, all 32 fork-compatibility tests, Zizmor, pip-audit, CodeQL, App metadata validation, and both linux/amd64 and linux/arm64 image builds. This is CI validation only, not a live HAOS install.
+
 ### 2026-12-24: Proxy authority parsing and third-party notices
 
 - Hardened CONNECT authority parsing to reject whitespace/control characters, path/query/fragment delimiters, backslashes, userinfo and non-authority URL forms before host/port allowlist evaluation. Added negative regression cases for each malformed form.
@@ -337,8 +342,8 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Retrieved the full failed CI job log for run 51578793082. **Finding:** upstream sync and project overlays completed successfully; Home Assistant hassfest rejected `custom_components/homematicip_cloud_warp/manifest.json` because keys after `domain` and `name` were not alphabetical. This is a deterministic project overlay defect, not a Home Assistant runtime or dependency failure.
 - [x] Reordered the project-owned source manifest at `patches/homeassistant-integration/files/manifest.json` so its first two keys are `domain`, `name`, followed by alphabetical keys. This is the source of truth copied over the upstream manifest during CI.
 - [x] Added a regression test that reads the tracked overlay manifest and enforces hassfest key ordering.
-- [ ] Verify the new main-branch CI run passes hassfest and all subsequent steps on one SHA. Do not mark the CI gate complete until the full run finishes.
-- [ ] Re-run the remaining integration, App build, CodeQL and security checks after the fix; current release remains NOT READY FOR USER INSTALLATION.
+- [x] Verify the latest candidate CI run passes hassfest and all subsequent steps on one SHA. **Review:** CI run 311 passed integration checks and the 32-test fork compatibility suite; security analysis run 106, CodeQL run 105 and App build run 112 passed on candidate commit `aba62117fa4c586a07602c4fd680b45a68055d14`. The release remains NOT READY FOR USER INSTALLATION because live HAOS and leak tests are outstanding.
+- [x] Re-run integration, App build, CodeQL and security checks after the Marketplace validator change. **Review:** All passed on the same candidate commit; the earlier App validator failure was caused by its obsolete mandatory HACS badge check and is now corrected.
 
 
 ### 2026-12-24: Static analysis and reconnect concurrency review
@@ -349,6 +354,6 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Add persistence and concurrent reconnect tests. **Review:** CI run 281 passed, including state restoration and concurrent reconnect serialization/cooldown tests.
 - [x] Upgrade pinned checkout, setup-python and Docker build actions to current Node 24-compatible releases and immutable commit SHAs. **Review:** Dependabot remains responsible for refreshing these pins; security workflow passed.
 - [x] Re-run workflow and dependency security checks after the new tooling was added. **Review:** Security analysis run 76 passed; CodeQL run 75 passed.
-- [ ] Complete the multi-architecture App image build. **Review:** App build run 94 passed validation and linux/amd64; linux/arm64 was still running at the last check.
+- [x] Complete the multi-architecture App image build on the current candidate. **Review:** App build run 112 passed validation and both linux/amd64 and linux/arm64.
 - [ ] Add a formatter check and a practical type-checking baseline without reformatting mirrored upstream code.
 - [ ] Complete live HAOS installation, AppArmor review and packet-capture acceptance tests. These require the actual Raspberry Pi 5 host and cannot be proven by GitHub-hosted CI.
