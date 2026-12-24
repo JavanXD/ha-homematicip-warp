@@ -42,6 +42,7 @@ This file is the source of truth for project progress. Completed items are struc
 
 - [x] Remove direct private-network egress exceptions from the unprivileged proxy UID. Its firewall now permits only loopback and CloudflareWARP, with a default REJECT; stale chains with extra ACCEPT rules are rebuilt behind a temporary fail-safe REJECT rule. Unit regression test added.
 - [ ] Review AppArmor profile, capabilities, device access and Supervisor security rating; justify NET_ADMIN and /dev/net/tun.
+- [x] Add a proxy startup DNS guard: only Cloudflare One Client local resolver addresses are accepted in /etc/resolv.conf; Docker, router and public DNS fallbacks keep the proxy stopped. Unit tests cover IPv4, IPv6, malformed and fallback resolver configurations.
 - [ ] Verify app-to-app DNS and management API reachability from Home Assistant Core.
 - [ ] Verify first boot, TOS acceptance, Mesh token handling, D-Bus, WARP daemon, TUN interface, firewall, S6 supervision, restart and cold backup/restore.
 - [ ] Verify proxy accepts only intended Homematic destinations and that local management/proxy ports are not exposed to the host LAN.
@@ -58,5 +59,6 @@ Home Assistant 2026.11+ Marketplace refuses a repository containing Home Assista
 - The gateway previously installed cloudflare-mesh but called the legacy registration new flow. It now uses the documented Cloudflare Mesh connector new TOKEN flow.
 - App configuration now requires two separate password fields: mesh_token for Cloudflare enrollment and api_token for local app/integration authentication.
 - Cloudflare Mesh stable client is pinned to 2026.9.3927.0.
-- The proxy UID previously had unnecessary direct egress exceptions for RFC1918, CGNAT, link-local and IPv6 ULA networks. These exceptions are removed; the firewall validator now detects extra ACCEPT rules and rebuilds the chain fail-closed.
+- The proxy UID previously had unnecessary direct egress exceptions for RFC1918, CGNAT, link-local and IPv6 ULA networks. These exceptions are removed; the firewall validator now requires exactly five expected rules and rebuilds the chain fail-closed if any unexpected rule is present.
+- Proxy startup now checks that /etc/resolv.conf contains only Cloudflare One Client's documented local DNS resolver addresses. A non-WARP fallback prevents the proxy from starting.
 - No real HAOS installation or live Homematic traffic has been verified. This project remains experimental and not ready for user installation.
