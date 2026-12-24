@@ -159,19 +159,24 @@ class WarpWebsocketThrottleTests(IsolatedAsyncioTestCase):
         coordinator.cooldown_remaining.return_value = 42.0
 
         class FakeSession:
+            def __init__(self):
+                self.ws_connect_kwargs = None
+
             async def __aenter__(self):
                 return self
 
             async def __aexit__(self, *_args):
                 return None
 
-            async def ws_connect(self, *_args, **_kwargs):
+            async def ws_connect(self, *_args, **kwargs):
+                self.ws_connect_kwargs = kwargs
                 raise handshake_error
 
         handler = WarpProxyWebsocketHandler(
             "http://127.0.0.1:8080",
             "proxy-token",
         )
+        fake_session = FakeSession()
         context = WarpProxyConnectionContext(
             accesspoint_id="access-point",
             auth_token="auth-token",
@@ -193,7 +198,7 @@ class WarpWebsocketThrottleTests(IsolatedAsyncioTestCase):
             ),
             patch(
                 "custom_components.homematicip_cloud_warp.proxy_transport.aiohttp.ClientSession",
-                return_value=FakeSession(),
+                return_value=fake_session,
             ),
             patch(
                 "custom_components.homematicip_cloud_warp.proxy_transport.asyncio.sleep",
@@ -206,3 +211,8 @@ class WarpWebsocketThrottleTests(IsolatedAsyncioTestCase):
         coordinator.wait_for_request.assert_awaited_once()
         coordinator.record_throttled.assert_called_once_with("42")
         sleep.assert_awaited_once_with(42.0)
+        self.assertEqual(
+            fake_session.ws_connect_kwargs["proxy_headers"]["Proxy-Authorization"],
+            aiohttp.encode_basic_auth("warp", "proxy-token"),
+        )
+        self.assertNotIn("proxy_auth", fake_session.ws_connect_kwargs)
