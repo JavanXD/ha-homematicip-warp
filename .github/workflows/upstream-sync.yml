@@ -34,6 +34,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import os
           import urllib.request
           from pathlib import Path
 
@@ -44,7 +45,7 @@ jobs:
           pinned = json.loads(Path(
               "custom_components/homematicip_cloud_warp/upstream.json"
           ).read_text())["ref"]
-          with open("$GITHUB_OUTPUT", "a", encoding="utf-8") as output:
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"latest={latest}\n")
               output.write(f"pinned={pinned}\n")
           print(f"Latest stable Core: {latest}; reviewed source pin: {pinned}")
