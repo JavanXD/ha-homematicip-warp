@@ -80,6 +80,18 @@ jobs:
         if: steps.versions.outputs.latest == steps.versions.outputs.pinned
         run: python scripts/apply_patches.py
 
+      - name: Set up Python
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install pinned integration test dependencies
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        run: python -m pip install -r requirements-ci.txt
+
       - name: Validate mirrored integration
         if: steps.versions.outputs.latest == steps.versions.outputs.pinned
         run: |
