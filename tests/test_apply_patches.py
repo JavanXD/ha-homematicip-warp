@@ -80,7 +80,7 @@ class ApplyPatchesTests(unittest.TestCase):
         self.assertFalse((destination / "gateway.py").exists())
 
     def test_source_overlay_rejects_path_traversal(self) -> None:
-        destination = self._create_source_overlay(files=["../escape.py"])
+        self._create_source_overlay(files=["../escape.py"])
         with self.assertRaises(SystemExit):
             apply_patches(self.root, self.patch_dir)
         self.assertFalse((self.root / "escape.py").exists())
