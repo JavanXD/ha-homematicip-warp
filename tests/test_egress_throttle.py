@@ -4,6 +4,8 @@ import unittest
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from homematicip.exceptions.connection_exceptions import HmipConnectionError
+
 import aiohttp
 
 from homematicip.connection import throttling as hmip_throttling
@@ -13,6 +15,7 @@ from homematicip.connection.connection_context import (
 )
 
 from custom_components.homematicip_cloud_warp.hap import (
+    HomematicipAuth,
     _warp_egress_id,
     build_context_async,
 )
@@ -362,3 +365,21 @@ class WarpWebsocketThrottleTests(IsolatedAsyncioTestCase):
             aiohttp.encode_basic_auth("warp", "proxy-token"),
         )
         self.assertNotIn("proxy_auth", fake_session.ws_connect_kwargs)
+
+
+class RegistrationCleanupTests(IsolatedAsyncioTestCase):
+    async def test_proxy_client_is_closed_when_registration_fails(self):
+        client = AsyncMock()
+        auth = object.__new__(HomematicipAuth)
+        auth._httpx_client = client
+        auth._owns_httpx_client = True
+        auth.auth = MagicMock()
+        auth.auth.request_auth_token = AsyncMock(
+            side_effect=HmipConnectionError("registration request failed")
+        )
+
+        self.assertFalse(await auth.async_register())
+
+        client.aclose.assert_awaited_once()
+        self.assertIsNone(auth._httpx_client)
+        self.assertFalse(auth._owns_httpx_client)
