@@ -22,6 +22,7 @@ ensure_family_firewall() {
   local valid=1
   local first_rule
   local rule
+  local rule_count
   local -a rule_args
 
   "$tool" -N "$FAILSAFE_CHAIN" 2>/dev/null || true
@@ -45,10 +46,10 @@ ensure_family_firewall() {
     fi
   done
 
-  # The proxy UID must never bypass WARP for private or link-local destinations.
-  # Only loopback (for local health checks) and the WARP interface are allowed.
-  accept_count="$("$tool" -S "$GATEWAY_CHAIN" | grep -c ' -j ACCEPT' || true)"
-  if [[ "$accept_count" -ne 2 ]]; then
+  # Require exactly the five expected rules. Checking only ACCEPT rules would
+  # miss an injected RETURN or jump to another chain before the final REJECT.
+  rule_count="$("$tool" -S "$GATEWAY_CHAIN" | grep -c '^-A ' || true)"
+  if [[ "$rule_count" -ne 5 ]]; then
     valid=0
   fi
 
