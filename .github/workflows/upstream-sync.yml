@@ -31,25 +31,14 @@ jobs:
 
       - name: Detect current stable Core and read reviewed pin
         id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python - <<'PY'
-          import json
-          import os
-          import urllib.request
-          from pathlib import Path
-
-          stable = json.load(urllib.request.urlopen(
-              "https://version.home-assistant.io/stable.json", timeout=15
-          ))
-          latest = stable["homeassistant"]["default"]
-          pinned = json.loads(Path(
-              "custom_components/homematicip_cloud_warp/upstream.json"
-          ).read_text())["ref"]
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"latest={latest}\n")
-              output.write(f"pinned={pinned}\n")
-          print(f"Latest stable Core: {latest}; reviewed source pin: {pinned}")
-          PY
+          LATEST="$(gh api repos/home-assistant/core/releases/latest --jq .tag_name)"
+          PINNED="$(python -c 'import json; print(json.load(open("custom_components/homematicip_cloud_warp/upstream.json"))["ref"])')"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "pinned=$PINNED" >> "$GITHUB_OUTPUT"
+          echo "Latest stable Core: $LATEST; reviewed source pin: $PINNED"
 
       - name: Stop when a new Core release needs overlay review
         if: steps.versions.outputs.latest != steps.versions.outputs.pinned
@@ -77,13 +66,15 @@ jobs:
 
       - name: Synchronise pinned integration
         if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        env:
+          CORE_REF: ${{ steps.versions.outputs.pinned }}
         run: |
           python scripts/sync_upstream.py \
             --source upstream/core/homeassistant/components/homematicip_cloud \
             --destination custom_components/homematicip_cloud_warp \
             --core-root upstream/core \
             --upstream-sha "$(git -C upstream/core rev-parse HEAD)" \
-            --upstream-ref "${{ steps.versions.outputs.pinned }}"
+            --upstream-ref "$CORE_REF"
 
       - name: Apply project-owned overlays
         if: steps.versions.outputs.latest == steps.versions.outputs.pinned
