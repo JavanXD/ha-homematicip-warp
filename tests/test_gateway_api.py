@@ -52,7 +52,7 @@ class WarpFirewallTests(unittest.TestCase):
             root / "apps" / "warp_gateway" / "rootfs" / "etc" / "s6-overlay"
             / "s6-rc.d" / "gateway-proxy" / "run"
         ).read_text(encoding="utf-8")
-        self.assertIn('accept_count', script)
+        self.assertIn("accept_count", script)
         self.assertIn("grep -c -- ' -j ACCEPT
     def setUp(self):
         self.old_state = dict(gateway_api._STATE)
