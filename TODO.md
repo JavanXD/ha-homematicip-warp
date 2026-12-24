@@ -181,7 +181,7 @@ This file is the source of truth for project progress. Completed items are struc
 
 - [x] Add Dependabot for GitHub Actions, Docker base images and pinned Python CI requirements. **Review:** Weekly schedules, seven-day version-update cooldown and capped PR volume. Security updates are not delayed by Dependabot cooldown.
 - [x] Pin every third-party GitHub Action used by CI to a full commit SHA and enable bot-managed refreshes. **Review:** checkout, setup-python, Docker build actions, CodeQL and Dependabot metadata action are pinned to immutable commit SHAs.
-- [x] Add workflow security analysis with zizmor in pedantic mode and Python dependency vulnerability auditing with pip-audit. **Review:** New scheduled and PR-triggered workflow; runtime dependencies are included in the audited pinned requirements.
+- [x] Add workflow security analysis with zizmor in pedantic mode and Python dependency vulnerability auditing with pip-audit. **Review:** New scheduled and PR-triggered workflow. CI-only Home Assistant transitive dependency advisories are narrowly allowlisted and documented in docs/security-exceptions.md; new findings still fail the audit.
 - [x] Add weekly CodeQL analysis for Python and PR/push scanning.
 - [x] Add Dependabot auto-merge for GitHub Actions patch/minor updates only, after CI reports success. **Review:** Uses pull_request_target without checking out or executing PR code; does not auto-merge Home Assistant, homematicip, Docker, major or arbitrary code changes.
 - [x] Ensure merged dependency PR branches are deleted automatically. **Review:** gh pr merge --delete-branch plus repository-level delete_branch_on_merge already enabled.
