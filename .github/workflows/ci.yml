@@ -126,7 +126,7 @@ jobs:
 
       - name: Verify egress coordinator API
         run: |
-          python -c "import inspect; from homematicip.connection.connection_context import ConnectionContextBuilder; from homematicip.connection.throttling import get_throttle_coordinator; assert 'egress_id' in inspect.signature(ConnectionContextBuilder.build_context_async).parameters; assert callable(get_throttle_coordinator)"
+          python -c "import inspect; from homematicip.connection.connection_context import ConnectionContext, ConnectionContextBuilder; from homematicip.connection.connection_url_resolver import ConnectionUrlResolver; from homematicip.connection.throttling import get_throttle_coordinator; assert 'egress_id' in inspect.signature(ConnectionContextBuilder.build_context_async).parameters; assert 'egress_id' in inspect.signature(ConnectionUrlResolver.lookup_urls_async).parameters; assert 'egress_id' in ConnectionContext.__dataclass_fields__; assert callable(get_throttle_coordinator)"
 
       - name: Run full integration test suite against the fork
         run: python -m unittest discover -s tests -v
