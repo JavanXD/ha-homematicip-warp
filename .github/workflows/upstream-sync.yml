@@ -16,8 +16,9 @@ concurrency:
 
 jobs:
   sync:
+    name: Sync pinned Home Assistant integration
     permissions:
-      contents: write
+      contents: write # Required to commit the reviewed upstream mirror update.
     runs-on: ubuntu-latest
     steps:
       - name: Check out this repository
