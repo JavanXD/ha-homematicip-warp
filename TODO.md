@@ -22,7 +22,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Add a HACS custom-repository button to the root README.
 - [x] Pin app minimum Core version to 2026.12.3, the latest stable Core verified on 2026-12-23.
 - [x] Add official-format 128×128 PNG app icon. **Review:** PNG asset committed and app validator checks its presence.
-- [x] Add official-format 250×100 PNG app logo. **Review:** PNG asset committed and app validator checks its presence. A refreshed scalable SVG brand mark is now used by the repository README; the app-store PNG still needs regeneration from the approved vector source.
+- [x] Add official-format 250×100 PNG app logo. **Review:** PNG asset committed and app validator checks its presence. A refreshed scalable SVG brand mark is used by the repository README, and the Home Assistant app-store PNG assets have also been regenerated at the required 128×128 icon and 250×100 logo dimensions.
 - [x] Add English and German translations for the app configuration option.
 - [ ] Review AppArmor profile and security rating on a real HAOS host.
 - [ ] Validate the app manifest against the current Supervisor schema and test install on HAOS.
@@ -118,7 +118,7 @@ This file is the source of truth for project progress. Completed items are struc
 ### 2026-12-24: Repository presentation and CI review
 - Rechecked the latest repository CI run (run 51465079983): pinned upstream sync, source overlays, target-Core imports, metadata/JSON validation, compilation and unit tests all passed.
 - Rechecked the latest App CI run (run 51465079885): metadata, Python, shell and gateway tests passed; both linux/amd64 and linux/arm64 image builds completed successfully.
-- Added a new scalable SVG logo for the repository README. The existing app-store PNG assets remain in place until the SVG-to-PNG rendering step is added and validated.
+- Added a scalable SVG logo for the repository README and regenerated the app-store icon/logo PNG assets at 128×128 and 250×100. The assets were checked for dimensions and transparency.
 - Added staged installation, upgrade and rollback guidance. This is documentation only, not a substitute for the pending HAOS runtime test.
 - Critical review: repository description and the Wiki/Projects feature toggles still require GitHub repository Administration settings. The connected GitHub actions available in this session support repository reads and file/issue/PR operations, but do not expose the repository-settings update endpoint. No settings change is claimed.
 - Next gate remains a real HAOS Raspberry Pi 5 install, app-network reachability verification, end-to-end Homematic REST/WebSocket testing and IPv4/IPv6/DNS leak testing before release or GHCR publication.
