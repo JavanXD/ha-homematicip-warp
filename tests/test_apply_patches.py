@@ -64,6 +64,22 @@ class ApplyPatchesTests(unittest.TestCase):
         self.assertEqual(keys[:2], ["domain", "name"])
         self.assertEqual(keys[2:], sorted(keys[2:]))
 
+    def test_homematic_runtime_dependency_matches_tested_ci_pin(self) -> None:
+        import json
+
+        root = Path(__file__).resolve().parents[1]
+        expected = "homematicip==2.23.1"
+        for relative_path in (
+            "custom_components/homematicip_cloud_warp/manifest.json",
+            "patches/homeassistant-integration/files/manifest.json",
+        ):
+            manifest = json.loads((root / relative_path).read_text(encoding="utf-8"))
+            self.assertIn(expected, manifest["requirements"])
+            self.assertFalse(any(req.startswith("homematicip>") for req in manifest["requirements"]))
+
+        ci_requirements = (root / "requirements-ci.txt").read_text(encoding="utf-8")
+        self.assertIn(expected, ci_requirements.splitlines())
+
     def test_pinned_source_overlay_is_copied(self) -> None:
         destination = self._create_source_overlay()
         applied = apply_patches(self.root, self.patch_dir)
