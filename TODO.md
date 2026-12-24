@@ -12,7 +12,7 @@ This file is the source of truth for project progress. Completed items are struc
 ### Release gates and order
 
 1. **G0, reproducible source and dependencies**
-   - [ ] Pin every runtime dependency to a reviewed, reproducible version or immutable commit; remove floating `>=` runtime requirements where reproducibility/security requires an exact tested pin.
+   - [ ] Pin the gateway App's runtime image and Cloudflare package to reviewed immutable versions. The Home Assistant integration manifest intentionally retains `homematicip>=2.23.1`: hassfest explicitly rejects an exact pin for a package Home Assistant itself manages. CI separately pins `homematicip==2.23.1` to the version used by the target Core test environment.
    - [ ] Decide and document how the Homematic library fork is consumed. The integration currently declares `homematicip>=2.23.1`, so it does **not** consume `JavanXD/homematicip-rest-api`. Do not switch to the fork until its shared throttle changes, tests, and upstream compatibility are accepted.
    - [ ] Finish the library fork's upstream-sync/patch workflow and establish a tested immutable commit for the integration dependency.
    - [x] Add forward-compatible `egress_id` propagation through WARP context construction, recovery URL lookup and the custom WebSocket handler. The key is stable per normalized gateway host; direct connections keep the default coordinator. Different gateway aliases remain isolated even if they happen to share an exit IP.
@@ -305,6 +305,10 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Include lint tooling in pip-audit and Dependabot coverage.
 - [x] Evaluate formatting and type checking after the first lint run. Ruff and security lint are enabled; no broad formatting churn was introduced into the mirrored upstream integration. A separate static type checker is deferred until the runtime/install path is validated.
 - [ ] Evaluate HACS Marketplace eligibility separately. The repository combines a custom integration with a Home Assistant OS App; current Marketplace guidance says repositories containing Home Assistant OS Apps are not accepted as Marketplace entries. Keep custom-repository support distinct from Marketplace submission.
+
+### 2026-12-24: Runtime dependency pin validation
+
+- Tried pinning the integration manifest to `homematicip==2.23.1` and added a regression check. Hassfest rejected this correctly because Home Assistant manages this dependency and requires a minimum version constraint. Reverted the manifest and overlay to `homematicip>=2.23.1`; retained the exact `==2.23.1` pin in CI, where the target Core 2026.12.3 environment is tested. The regression test now enforces this distinction. Gateway image digest and Cloudflare APT package pinning remain open.
 
 ### 2026-12-24: Gateway startup message correction
 
