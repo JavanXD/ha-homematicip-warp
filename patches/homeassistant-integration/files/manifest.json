@@ -19,7 +19,7 @@
     "homematicip"
   ],
   "requirements": [
-    "homematicip==2.23.1"
+    "homematicip>=2.23.1"
   ],
   "version": "0.1.0-dev.88cf139"
 }
