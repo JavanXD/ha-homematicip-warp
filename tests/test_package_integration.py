@@ -26,7 +26,7 @@ class IntegrationPackageTests(unittest.TestCase):
                 ).read_text(encoding="utf-8")
             )
             self.assertEqual(manifest["domain"], "homematicip_cloud_warp")
-            self.assertRegex(manifest["version"], r"^0\\.1\\.0-alpha1\\+[0-9a-f]{12}$|^0\\.1\\.0-alpha1\\+local$")
+            self.assertRegex(manifest["version"], r"^0\.1\.0-alpha1\+[0-9a-f]{12}$|^0\.1\.0-alpha1\+local$")
             self.assertEqual(
                 manifest["documentation"],
                 "https://github.com/JavanXD/homematicip-cloud-warp",
