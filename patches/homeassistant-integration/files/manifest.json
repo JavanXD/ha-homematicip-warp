@@ -1,0 +1,25 @@
+{
+  "domain": "homematicip_cloud_warp",
+  "name": "HomematicIP Cloud WARP",
+  "categories": [
+    "hubs_protocols.smart_home_hubs"
+  ],
+  "codeowners": [
+    "@JavanXD"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
+  "documentation": "https://github.com/JavanXD/ha-homematicip-warp",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "loggers": [
+    "homematicip"
+  ],
+  "requirements": [
+    "homematicip>=2.23.1"
+  ],
+  "version": "0.1.0-dev.88cf139",
+  "issue_tracker": "https://github.com/JavanXD/ha-homematicip-warp/issues"
+}
