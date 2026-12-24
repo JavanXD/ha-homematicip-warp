@@ -1,0 +1,173 @@
+"""Tests for WARP egress-scoped Homematic IP cloud throttling."""
+
+from unittest import IsolatedAsyncioTestCase
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import aiohttp
+
+from homematicip.connection.connection_context import ConnectionContext
+
+from custom_components.homematicip_cloud_warp.hap import (
+    _warp_egress_id,
+    build_context_async,
+)
+from custom_components.homematicip_cloud_warp.proxy_transport import (
+    WarpProxyConnectionContext,
+    WarpProxyWebsocketHandler,
+)
+
+
+class EgressContextTests(IsolatedAsyncioTestCase):
+    async def test_warp_context_passes_egress_id_to_new_library_api(self):
+        captured = {}
+        context = ConnectionContext(accesspoint_id="access-point")
+
+        async def fake_build_context_async(
+            *,
+            accesspoint_id,
+            auth_token,
+            ssl_ctx,
+            httpx_client_session,
+            egress_id=None,
+        ):
+            captured["egress_id"] = egress_id
+            return context
+
+        builder = MagicMock()
+        builder.build_context_async = fake_build_context_async
+        with (
+            patch(
+                "custom_components.homematicip_cloud_warp.hap.ConnectionContextBuilder",
+                builder,
+            ),
+            patch(
+                "custom_components.homematicip_cloud_warp.hap.homeassistant.util.ssl.get_default_context",
+                return_value=None,
+            ),
+        ):
+            result = await build_context_async(
+                MagicMock(),
+                "access-point",
+                "auth-token",
+                MagicMock(),
+                True,
+                "homematicip_cloud_warp:warp:gateway.example",
+            )
+
+        self.assertEqual(
+            captured["egress_id"],
+            "homematicip_cloud_warp:warp:gateway.example",
+        )
+        self.assertIsInstance(result, WarpProxyConnectionContext)
+        self.assertEqual(result.egress_id, captured["egress_id"])
+
+    async def test_warp_context_remains_compatible_with_old_library_api(self):
+        context = ConnectionContext(accesspoint_id="access-point")
+
+        async def old_build_context_async(
+            *,
+            accesspoint_id,
+            auth_token,
+            ssl_ctx,
+            httpx_client_session,
+        ):
+            return context
+
+        builder = MagicMock()
+        builder.build_context_async = old_build_context_async
+        with (
+            patch(
+                "custom_components.homematicip_cloud_warp.hap.ConnectionContextBuilder",
+                builder,
+            ),
+            patch(
+                "custom_components.homematicip_cloud_warp.hap.homeassistant.util.ssl.get_default_context",
+                return_value=None,
+            ),
+        ):
+            result = await build_context_async(
+                MagicMock(),
+                "access-point",
+                "auth-token",
+                MagicMock(),
+                True,
+                "homematicip_cloud_warp:warp:gateway.example",
+            )
+
+        self.assertIsInstance(result, WarpProxyConnectionContext)
+        self.assertEqual(
+            result.egress_id,
+            "homematicip_cloud_warp:warp:gateway.example",
+        )
+
+    def test_gateway_host_produces_stable_egress_id(self):
+        self.assertEqual(
+            _warp_egress_id("Gateway.Example"),
+            "homematicip_cloud_warp:warp:gateway.example",
+        )
+
+
+class WarpWebsocketThrottleTests(IsolatedAsyncioTestCase):
+    async def test_proxy_websocket_uses_egress_coordinator_and_retry_after(self):
+        request_info = MagicMock()
+        handshake_error = aiohttp.WSServerHandshakeError(
+            request_info,
+            (),
+            status=429,
+            message="Too Many Requests",
+            headers={"Retry-After": "42"},
+        )
+        coordinator = MagicMock()
+        coordinator.wait_for_cooldown = AsyncMock()
+        coordinator.wait_for_request = AsyncMock()
+        coordinator.record_throttled = MagicMock()
+        coordinator.cooldown_remaining.return_value = 42.0
+
+        class FakeSession:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_args):
+                return None
+
+            async def ws_connect(self, *_args, **_kwargs):
+                raise handshake_error
+
+        handler = WarpProxyWebsocketHandler(
+            "http://127.0.0.1:8080",
+            "proxy-token",
+        )
+        context = WarpProxyConnectionContext(
+            accesspoint_id="access-point",
+            auth_token="auth-token",
+            client_auth_token="client-token",
+            websocket_url="wss://example.invalid/ws",
+            egress_id="homematicip_cloud_warp:warp:gateway.example",
+        )
+
+        async def stop_after_reconnect(_reason):
+            handler._stop_event.set()
+
+        handler._handle_reconnect = AsyncMock(side_effect=stop_after_reconnect)
+
+        with (
+            patch(
+                "custom_components.homematicip_cloud_warp.proxy_transport.hmip_throttling.get_throttle_coordinator",
+                return_value=coordinator,
+                create=True,
+            ),
+            patch(
+                "custom_components.homematicip_cloud_warp.proxy_transport.aiohttp.ClientSession",
+                return_value=FakeSession(),
+            ),
+            patch(
+                "custom_components.homematicip_cloud_warp.proxy_transport.asyncio.sleep",
+                new=AsyncMock(),
+            ) as sleep,
+        ):
+            await handler._connect(context)
+
+        coordinator.wait_for_cooldown.assert_awaited_once()
+        coordinator.wait_for_request.assert_awaited_once()
+        coordinator.record_throttled.assert_called_once_with("42")
+        sleep.assert_awaited_once_with(42.0)
