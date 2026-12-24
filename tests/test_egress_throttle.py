@@ -24,6 +24,7 @@ from custom_components.homematicip_cloud_warp.proxy_transport import (
     WarpProxyWebsocketHandler,
     supports_keyword_argument,
 )
+from custom_components.homematicip_cloud_warp.gateway import validate_gateway_host
 
 
 class EgressContextTests(IsolatedAsyncioTestCase):
@@ -387,3 +388,25 @@ class RegistrationCleanupTests(IsolatedAsyncioTestCase):
         client.aclose.assert_awaited_once()
         self.assertIsNone(auth._httpx_client)
         self.assertFalse(auth._owns_httpx_client)
+
+
+class GatewayHostValidationTests(unittest.TestCase):
+    def test_accepts_supervisor_app_hostname_and_ip_addresses(self):
+        self.assertEqual(
+            validate_gateway_host("d8576d56-homematicip-warp-gateway"),
+            "d8576d56-homematicip-warp-gateway",
+        )
+        self.assertEqual(validate_gateway_host("192.0.2.10"), "192.0.2.10")
+        self.assertEqual(validate_gateway_host("[2001:db8::1]"), "[2001:db8::1]")
+
+    def test_rejects_urls_paths_and_invalid_dns_labels(self):
+        for value in (
+            "https://gateway.example",
+            "gateway.example/path",
+            "gateway_name.example",
+            "-gateway.example",
+            "gateway-.example",
+            "gateway.example:8765",
+        ):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_gateway_host(value)
