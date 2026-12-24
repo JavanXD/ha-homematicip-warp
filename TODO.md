@@ -178,7 +178,7 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Unit-test WARP status parsing, including the Disconnected/Connected substring regression.
 - [x] Run the App metadata, translation, Python compile, shell syntax and dual-architecture Docker build checks. **Review:** amd64 and aarch64 image builds passed on the 0.2.0-alpha1 app commit.
 - [x] Unit-test management API bearer authentication, reconnect cooldown enforcement and IP-change result reporting.
-- [ ] Add persistence and concurrent reconnect serialization tests.
+- [x] Add persistence and concurrent reconnect serialization tests. **Review:** Added tests for restoring the persisted cooldown epoch and proving simultaneous reconnect requests serialize to one success plus one HTTP 429 cooldown response. CI run 281 passed.
 - [x] Run a CI import smoke test against the exact Home Assistant Core 2026.12.3 and homematicip 2.23.1 dependencies. **Review:** Import of config flow, transport, entities, diagnostics and gateway modules passed.
 - [ ] Test real HTTP CONNECT success, authentication failure, timeout, malformed requests and TLS verification.
 - [ ] Test WebSocket handshake, proxy failure, reconnect, cancellation and session cleanup.
@@ -320,3 +320,16 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Added a regression test that reads the tracked overlay manifest and enforces hassfest key ordering.
 - [ ] Verify the new main-branch CI run passes hassfest and all subsequent steps on one SHA. Do not mark the CI gate complete until the full run finishes.
 - [ ] Re-run the remaining integration, App build, CodeQL and security checks after the fix; current release remains NOT READY FOR USER INSTALLATION.
+
+
+### 2026-12-24: Static analysis and reconnect concurrency review
+
+- [x] Fix the three Home Assistant hassfest findings in the durable source overlays. **Review:** Custom documentation and issue-tracker URLs, Home Assistant-compatible minimum dependency requirement, sorted manifest keys and custom translations are now applied after upstream sync. Hassfest passed in CI run 281.
+- [x] Add an explicit Ruff security-rule set, yamllint and actionlint. **Review:** Ruff, YAML validation and GitHub Actions syntax validation all passed in CI run 281. Ruff caught one unused test variable, which was removed.
+- [x] Add ShellCheck and Hadolint to the App validation workflow. **Review:** App validation passed in App build run 94. ShellCheck findings were reviewed: Bash dialect is declared for S6 scripts, firewall rules are parsed into arrays instead of unsafe unquoted word splitting, and cleanup's indirect EXIT-trap invocation is documented. Hadolint's DL3008 is narrowly ignored because Debian security updates intentionally follow current Trixie repository versions; pipefail is enabled for piped commands.
+- [x] Add persistence and concurrent reconnect tests. **Review:** CI run 281 passed, including state restoration and concurrent reconnect serialization/cooldown tests.
+- [x] Upgrade pinned checkout, setup-python and Docker build actions to current Node 24-compatible releases and immutable commit SHAs. **Review:** Dependabot remains responsible for refreshing these pins; security workflow passed.
+- [x] Re-run workflow and dependency security checks after the new tooling was added. **Review:** Security analysis run 76 passed; CodeQL run 75 passed.
+- [ ] Complete the multi-architecture App image build. **Review:** App build run 94 passed validation and linux/amd64; linux/arm64 was still running at the last check.
+- [ ] Add a formatter check and a practical type-checking baseline without reformatting mirrored upstream code.
+- [ ] Complete live HAOS installation, AppArmor review and packet-capture acceptance tests. These require the actual Raspberry Pi 5 host and cannot be proven by GitHub-hosted CI.
