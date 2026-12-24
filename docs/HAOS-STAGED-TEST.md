@@ -36,9 +36,15 @@ Do not perform the first installation while depending on this integration for he
 
 The API token is a secret. Do not put it in screenshots, issue reports, commit history or public logs. Use the same token in the integration config flow.
 
-## 3. Configure the integration in direct mode
+## 3. Integration installation is currently blocked
 
-1. Install the custom integration through HACS using this repository as a custom integration repository.
+This repository combines a Home Assistant OS App and a custom integration. On Home Assistant 2026.11 and later, the built-in Marketplace refuses repositories that contain Home Assistant OS Apps. The former HACS custom-repository button was removed from the README for this reason.
+
+**Do not try to add this combined repository as a Marketplace integration.** The gateway App can be installed from the App repository, but the integration needs a separate integration-only repository before this staged procedure can continue. That split has not been completed, so the end-to-end HAOS test is not currently ready to run.
+
+After the dedicated integration repository exists and has passed its release gates, perform these direct-mode checks:
+
+1. Install the integration from the dedicated repository using Home Assistant Marketplace.
 2. Add or reload the Homematic IP Cloud integration.
 3. Keep **Use WARP proxy** Off. Existing config entries should remain direct by default.
 4. In the integration options, configure the gateway host as:

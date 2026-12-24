@@ -84,7 +84,7 @@ if [[ "$connected" -ne 1 ]]; then
 fi
 
 bashio::log.info "WARP tunnel connected inside the isolated add-on network namespace."
-bashio::log.warning "Proof of concept only: no HTTP proxy or kill-switch is exposed yet."
+bashio::log.info "The dedicated proxy service enforces fail-closed IPv4/IPv6 egress rules for proxy traffic."
 
 wait -n "$WARP_PID" "$DBUS_PID"
 bashio::log.error "WARP daemon or D-Bus exited unexpectedly."

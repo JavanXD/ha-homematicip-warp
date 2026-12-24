@@ -80,8 +80,16 @@ def main() -> int:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "supervisor_add_addon_repository.svg" not in readme:
         raise SystemExit("Missing official My Home Assistant repository badge.")
-    if "hacs_repository.svg" not in readme:
-        raise SystemExit("Missing HACS repository badge.")
+    if "hacs_repository.svg" in readme:
+        raise SystemExit(
+            "Do not advertise this combined App/integration repository as a Marketplace integration."
+        )
+    if (
+        "Home Assistant 2026.11" not in readme
+        or "Marketplace" not in readme
+        or "refuses repositories that contain Home Assistant OS Apps" not in readme
+    ):
+        raise SystemExit("Missing the Marketplace limitation and integration split guidance.")
     if "supervisor_apps.svg" not in readme or "redirect/supervisor_apps/" not in readme:
         raise SystemExit("Missing My Home Assistant Apps page badge.")
     if "supervisor_app.svg" not in readme or "d8576d56_homematicip_warp_gateway" not in readme:

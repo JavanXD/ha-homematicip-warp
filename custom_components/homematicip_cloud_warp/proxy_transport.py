@@ -8,6 +8,7 @@ both paths use the same dedicated WARP proxy client.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import time
 from dataclasses import dataclass
@@ -27,11 +28,19 @@ from homematicip.connection.client_characteristics_builder import (
 )
 from homematicip.connection.connection_context import ConnectionContext
 from homematicip.connection.connection_url_resolver import ConnectionUrlResolver
-from homematicip.connection.throttling import record_throttled
+from homematicip.connection import throttling as hmip_throttling
 from homematicip.connection.websocket_handler import WebsocketHandler
 from homematicip.async_home import AsyncHome
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def supports_keyword_argument(callable_object, name: str) -> bool:
+    """Check optional library API support without breaking older releases."""
+    try:
+        return name in inspect.signature(callable_object).parameters
+    except (TypeError, ValueError):
+        return False
 
 
 @dataclass
@@ -39,6 +48,7 @@ class WarpProxyConnectionContext(ConnectionContext):
     """Connection context that reuses the proxy client for cloud relookup."""
 
     httpx_client_session: httpx2.AsyncClient | None = None
+    egress_id: str | None = None
 
     async def relookup_urls_async(
         self,
@@ -46,12 +56,18 @@ class WarpProxyConnectionContext(ConnectionContext):
     ) -> bool:
         """Resolve new cloud hosts using the same proxy-bound HTTP client."""
         characteristics = ClientCharacteristicsBuilder.get(self.accesspoint_id)
-        urls = await ConnectionUrlResolver().lookup_urls_async(
+        resolver = ConnectionUrlResolver()
+        lookup = resolver.lookup_urls_async
+        kwargs = {}
+        if supports_keyword_argument(lookup, "egress_id"):
+            kwargs["egress_id"] = self.egress_id
+        urls = await lookup(
             characteristics,
             lookup_url,
             self.enforce_ssl,
             self.ssl_ctx,
             self.httpx_client_session,
+            **kwargs,
         )
         if urls == (self.rest_url, self.websocket_url):
             return False
@@ -65,15 +81,28 @@ class WarpProxyWebsocketHandler(WebsocketHandler):
     def __init__(self, proxy_url: str, proxy_token: str) -> None:
         super().__init__()
         self._proxy_url = proxy_url
-        self._proxy_auth = aiohttp.BasicAuth("warp", proxy_token)
+        self._proxy_headers = {
+            "Proxy-Authorization": aiohttp.encode_basic_auth("warp", proxy_token)
+        }
 
     async def _connect(self, context: ConnectionContext) -> None:
         """Reconnect the WebSocket through the configured CONNECT proxy."""
         backoff = self.INITIAL_BACKOFF
+        coordinator_factory = getattr(
+            hmip_throttling, "get_throttle_coordinator", None
+        )
+        coordinator = (
+            coordinator_factory(getattr(context, "egress_id", None))
+            if coordinator_factory is not None
+            else None
+        )
         while not self._stop_event.is_set():
             connected_at = None
             throttled = False
             try:
+                if coordinator is not None:
+                    await coordinator.wait_for_cooldown()
+                    await coordinator.wait_for_request()
                 if self._reconnect_attempt_count >= self.RELOOKUP_AFTER_ATTEMPTS:
                     await self._relookup_context(context)
                 _LOGGER.info("Connect to Homematic IP WebSocket through WARP proxy")
@@ -89,7 +118,7 @@ class WarpProxyWebsocketHandler(WebsocketHandler):
                             heartbeat=self.HEARTBEAT_INTERVAL,
                             ssl=get_ssl_verify(context.enforce_ssl, context.ssl_ctx),
                             proxy=self._proxy_url,
-                            proxy_auth=self._proxy_auth,
+                            proxy_headers=self._proxy_headers,
                         ),
                         timeout=self.CONNECT_TIMEOUT,
                     )
@@ -106,6 +135,17 @@ class WarpProxyWebsocketHandler(WebsocketHandler):
             except aiohttp.WSServerHandshakeError as err:
                 reason = f"Websocket handshake failed: {err}"
                 throttled = err.status == THROTTLE_STATUS_CODE
+                if throttled:
+                    headers = getattr(err, "headers", None)
+                    retry_after = headers.get("Retry-After") if headers else None
+                    if coordinator is not None:
+                        coordinator.record_throttled(retry_after)
+                    else:
+                        record = hmip_throttling.record_throttled
+                        kwargs = {}
+                        if supports_keyword_argument(record, "retry_after"):
+                            kwargs["retry_after"] = retry_after
+                        record(**kwargs)
             except Exception as err:  # noqa: BLE001
                 reason = f"Websocket lost connection: {err}"
             finally:
@@ -121,10 +161,14 @@ class WarpProxyWebsocketHandler(WebsocketHandler):
                     backoff = self.INITIAL_BACKOFF
                     self._reconnect_attempt_count = 0
             if throttled:
-                record_throttled()
                 backoff = self.MAX_BACKOFF
             await self._handle_reconnect(f"{reason}. Retry in {backoff}s.")
-            await asyncio.sleep(backoff)
+            delay = (
+                min(backoff, coordinator.cooldown_remaining())
+                if throttled and coordinator is not None
+                else backoff
+            )
+            await asyncio.sleep(delay)
             backoff = min(backoff * 2, self.MAX_BACKOFF)
 
 

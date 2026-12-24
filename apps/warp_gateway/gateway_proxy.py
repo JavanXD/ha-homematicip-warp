@@ -53,13 +53,28 @@ def is_authorized(value: str | None, token: str) -> bool:
     return hmac.compare_digest(decoded, f"warp:{token}")
 
 def parse_connect_target(authority: str) -> tuple[str, int] | None:
+    if (
+        not authority
+        or authority != authority.strip()
+        or any(ord(char) <= 32 or ord(char) == 127 or char in "/?#\\" for char in authority)
+    ):
+        return None
     try:
         parsed = urlsplit(f"//{authority}")
         host = parsed.hostname
         port = parsed.port
     except ValueError:
         return None
-    if not host or port is None or parsed.username or parsed.password:
+    if (
+        not host
+        or port is None
+        or parsed.username
+        or parsed.password
+        or parsed.path
+        or parsed.query
+        or parsed.fragment
+        or parsed.netloc != authority
+    ):
         return None
     return (host, port) if is_allowed_target(host, port) else None
 
