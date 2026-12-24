@@ -19,7 +19,6 @@ chmod 0640 /run/gateway/api_token
 
 ensure_family_firewall() {
   local tool="$1"
-  local family="$2"
   local valid=1
   local first_rule
   local rule
@@ -79,8 +78,8 @@ ensure_family_firewall() {
 }
 
 apply_firewall() {
-  ensure_family_firewall iptables ipv4
-  ensure_family_firewall ip6tables ipv6
+  ensure_family_firewall iptables
+  ensure_family_firewall ip6tables
 }
 
 while ! ip link show "$WARP_INTERFACE" >/dev/null 2>&1; do
