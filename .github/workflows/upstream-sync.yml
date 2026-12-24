@@ -142,7 +142,8 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           gh workflow run ci.yml --ref "$BRANCH"
-          for attempt in $(seq 1 90); do
+          deadline=$((SECONDS + 1800))
+          while (( SECONDS < deadline )); do
             RUN_JSON="$(gh run list --workflow ci.yml --branch "$BRANCH" --event workflow_dispatch --limit 1 --json databaseId,status,conclusion)"
             RUN_ID="$(printf '%s' "$RUN_JSON" | jq -r '.[0].databaseId // empty')"
             STATUS="$(printf '%s' "$RUN_JSON" | jq -r '.[0].status // empty')"
