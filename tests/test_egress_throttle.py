@@ -1,5 +1,6 @@
 """Tests for WARP egress-scoped Homematic IP cloud throttling."""
 
+import unittest
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, MagicMock, patch
 
