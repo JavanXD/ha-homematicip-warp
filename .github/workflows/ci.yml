@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   checks:
+    name: Validate integration and app
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -35,6 +36,7 @@ jobs:
           repository: home-assistant/core
           ref: 2026.12.3
           path: upstream/core
+          persist-credentials: false
           fetch-depth: 1
           filter: blob:none
           sparse-checkout: |
