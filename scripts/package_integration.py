@@ -7,6 +7,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import subprocess
 
 SOURCE_REPOSITORY = "https://github.com/JavanXD/ha-homematicip-warp"
 TARGET_REPOSITORY = "https://github.com/JavanXD/homematicip-cloud-warp"
@@ -40,7 +41,17 @@ def package_integration(repository_root: Path, output: Path) -> None:
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"),
     )
 
-    manifest["version"] = "0.1.0-alpha1"
+    try:
+        source_revision = subprocess.run(
+            ["git", "rev-parse", "--short=12", "HEAD"],
+            cwd=repository_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        source_revision = "local"
+    manifest["version"] = f"0.1.0-alpha1+{source_revision}"
     manifest["documentation"] = TARGET_REPOSITORY
     manifest["issue_tracker"] = f"{TARGET_REPOSITORY}/issues"
     (custom_components / DOMAIN / "manifest.json").write_text(
