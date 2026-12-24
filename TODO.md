@@ -5,6 +5,7 @@ This file is the source of truth for project progress. Completed items are struc
 ## 0. Repository hygiene and upstream mirror
 
 - [x] Create public monorepo and document the intended traffic-isolation architecture.
+- [ ] Set GitHub repository metadata: description `Home Assistant integration and isolated Cloudflare WARP gateway for routing Homematic IP Cloud traffic through WARP`; disable Wiki and Projects. **Review:** Live repository metadata still shows a null description, `has_wiki=true`, and `has_projects=true`. The connected GitHub toolset has no repository-settings write action, so this remains an owner-side Settings → General task.
 - [x] Bootstrap a mirror of the Home Assistant Homematic IP Cloud integration.
 - [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
 - [x] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. **Review:** CI passed on Python 3.14. Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation.
