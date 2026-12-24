@@ -28,7 +28,7 @@ This file is the source of truth for project progress. Completed items are struc
 2. **G1, CI and security baseline**
    - [x] Get CI, App build, CodeQL and security-analysis workflows green on one identical candidate commit. **Review:** PR head `b5ee282be9f12a7c02a37efbd0aa8e792d12a268` passed CI, security analysis, CodeQL, and both linux/amd64 and linux/arm64 App image builds. Superseded cancelled runs were excluded.
    - [x] Resolve the hassfest failure and record the failing diagnostic and fix in the review log. **Review:** The earlier manifest-order issue was fixed in the durable overlay; a later exact dependency pin was correctly rejected by hassfest because Home Assistant manages this package. The manifest now uses the required minimum version and hassfest passes.
-   - [ ] Finish the static validation baseline. **Review:** 32 integration/app unit tests, Ruff, shell checks, YAML/action lint, app metadata validation, overlay tests, pip-audit, Zizmor and CodeQL pass on the current candidate. A separate practical type-check baseline remains to be evaluated without formatting mirrored upstream code.
+   - [ ] Finish the static validation baseline. **Review:** 33 integration/app unit tests (31 pass, 2 expected skips with the released library; all 33 pass against the fork), Ruff, shell checks, YAML/action lint, app metadata validation, overlay tests, pip-audit, Zizmor and CodeQL pass on the current candidate. A separate practical type-check baseline remains to be evaluated without formatting mirrored upstream code.
    - [ ] Add deterministic integration tests for config flow, direct-mode compatibility, proxy-mode selection, reauthentication, REST, WebSocket, recovery lookup, timer persistence, unload/reload and session cleanup.
    - [ ] Add regression coverage for proxy 407/502, connect timeout, gateway restart, WARP disconnect, DNS failure, WebSocket handshake 429 and request cancellation.
    - [ ] Keep security exceptions minimal, owner-documented, tied to exact upstream versions, and reviewed whenever those versions change.
@@ -310,7 +310,7 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 ### 2026-12-24: Marketplace validator and final candidate CI
 
 - The first Marketplace documentation change correctly removed the HACS repository badge, but the App validator still required it and failed with `Missing HACS repository badge.` Updated the validator to reject the obsolete badge and require the explicit Home Assistant 2026.11+ Marketplace limitation; added a regression test for the README contract.
-- Final candidate commit `aba62117fa4c586a07602c4fd680b45a68055d14` passed hassfest, Ruff, YAML/action validation, compile checks, all 32 unit tests, all 32 fork-compatibility tests, Zizmor, pip-audit, CodeQL, App metadata validation, and both linux/amd64 and linux/arm64 image builds. This is CI validation only, not a live HAOS install.
+- Final candidate commit `d5bda40a116a9fda156cbcfc9fe2c11384b8c9e7` passed hassfest, Ruff, YAML/action validation, compile checks, all 32 unit tests, all 32 fork-compatibility tests, Zizmor, pip-audit, CodeQL, App metadata validation, and both linux/amd64 and linux/arm64 image builds. This is CI validation only, not a live HAOS install.
 
 ### 2026-12-24: Proxy authority parsing and third-party notices
 
