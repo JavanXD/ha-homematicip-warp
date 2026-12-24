@@ -14,13 +14,7 @@ init: false
 timeout: 60
 backup: cold
 host_network: false
-ports:
-  8080/tcp: null
-  8765/tcp: null
-ports_description:
-  8080/tcp: Authenticated internal HTTP CONNECT proxy
-  8765/tcp: Authenticated internal management API
-watchdog: tcp://[HOST]:[PORT:8765]
+watchdog: tcp://[HOST]:8765
 privileged:
   - NET_ADMIN
 devices:
