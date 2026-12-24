@@ -75,6 +75,10 @@ Only the Homematic IP integration uses the proxy. Its HTTPX client and WebSocket
 
 Follow the [staged installation, upgrade and rollback guide](docs/HAOS-STAGED-TEST.md) when testing on a non-production HAOS host. It includes a direct-mode baseline, short-duration proxy activation, and a rollback path.
 
+## Security automation
+
+Dependabot checks GitHub Actions, the gateway Dockerfile and pinned Python CI requirements weekly. Version updates have a seven-day cooldown; vulnerability-driven security updates are not delayed. GitHub Actions patch/minor dependency PRs are eligible for auto-merge only after CI checks complete successfully. Home Assistant and Homematic runtime dependency changes, Docker updates, major upgrades and arbitrary code changes are not auto-merged. Scheduled zizmor, pip-audit and CodeQL workflows provide additional checks. See TODO.md for repository settings that still require owner action.
+
 ## Development status
 
 See [TODO.md](TODO.md) for completed work, open tasks, and review notes. See [gateway documentation](apps/warp_gateway/DOCS.md), [proxy transport design](docs/architecture/ADR-0002-integration-transport.md), and [proxy switch design](docs/architecture/ADR-0003-proxy-mode-switch.md) for implementation details.
