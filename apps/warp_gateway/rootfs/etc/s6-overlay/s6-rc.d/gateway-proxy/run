@@ -88,6 +88,20 @@ while ! ip link show "$WARP_INTERFACE" >/dev/null 2>&1; do
   sleep 5
 done
 
+dns_ready=0
+bashio::log.info "Waiting for Cloudflare WARP local DNS resolver configuration."
+for _ in $(seq 1 30); do
+  if python3 /app/dns_guard.py; then
+    dns_ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$dns_ready" -ne 1 ]]; then
+  bashio::log.error "WARP DNS resolvers are unavailable or a non-WARP DNS fallback is configured. The proxy will remain stopped."
+  exit 1
+fi
+
 apply_firewall
 bashio::log.info "Fail-closed IPv4/IPv6 egress rules installed for the unprivileged proxy UID."
 s6-setuidgid gateway python3 /app/gateway_proxy.py &
