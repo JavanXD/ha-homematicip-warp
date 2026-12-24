@@ -52,7 +52,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gh pr checks "$PR_URL" --watch
+          CURRENT_HEAD_SHA="$(gh pr view "$PR_URL" --json headRefOid --jq .headRefOid)"
+          if [[ "$CURRENT_HEAD_SHA" != "$EXPECTED_HEAD_SHA" ]]; then
+            echo "Pull request head changed while checks were running; refusing to merge."
+            exit 1
+          fi
           gh pr merge "$PR_URL" --squash --delete-branch
 
