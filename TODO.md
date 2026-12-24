@@ -5,7 +5,7 @@ This file is the source of truth for project progress. Completed items are struc
 ## 0. Repository hygiene and upstream mirror
 
 - [x] Create public monorepo and document the intended traffic-isolation architecture.
-- [ ] Set GitHub repository metadata: description `Home Assistant integration and isolated Cloudflare WARP gateway for routing Homematic IP Cloud traffic through WARP`; disable Wiki and Projects. **Review:** Live repository metadata still shows a null description, `has_wiki=true`, and `has_projects=true`. The connected GitHub toolset has no repository-settings write action, so this remains an owner-side Settings → General task.
+- [x] Set GitHub repository metadata: description `Home Assistant integration and isolated Cloudflare WARP gateway for routing Homematic IP Cloud traffic through WARP`; disable Wiki and Projects. **Review:** Live GitHub metadata now confirms the exact description, `has_wiki=false` and `has_projects=false`.
 - [x] Bootstrap a mirror of the Home Assistant Homematic IP Cloud integration.
 - [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
 - [x] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. **Review:** CI passed on Python 3.14. Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation.
@@ -187,6 +187,19 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Ensure merged dependency PR branches are deleted automatically. **Review:** gh pr merge --delete-branch plus repository-level delete_branch_on_merge already enabled.
 - [x] Remove accidentally tracked Python bytecode and add repository ignore rules.
 - [x] Remove published Home Assistant App host-port mappings; keep the management API and CONNECT proxy app-network-only. **Review:** config no longer declares host ports; watchdog targets the internal app port.
-- [ ] Enable GitHub Dependabot alerts/security updates and allow auto-merge in repository Settings. **Review:** Repository API previously showed auto-merge disabled; settings write endpoint is not exposed in this connection.
+- [ ] Enable GitHub Dependabot alerts and security updates in repository Settings. **Review:** Dependabot version-update configuration is committed. The security-alert/security-fix switches cannot be verified or changed through the connected GitHub actions. The custom auto-merge workflow merges eligible PRs directly after CI and does not depend on GitHub's Allow auto-merge setting.
 - [ ] Verify branch protection requires the CI/security checks and confirm whether any review requirement exists. Do not bypass branch protection or required checks.
-- [ ] Run new security workflows and remediate any findings before considering this project production-ready.
+- [x] Run new security workflows and remediate any findings before considering this project production-ready. **Review:** Security workflow run 27, CI run 232 and CodeQL run 26 all passed. App validation and both amd64/aarch64 builds passed in App build run 71. The pip audit's five unique upstream Home Assistant test-environment advisory IDs are narrowly documented in docs/security-exceptions.md; no other findings remain.
+
+
+### 2026-12-24 security automation review
+
+- GitHub Actions are pinned to full commit SHAs; checkout credentials are not persisted; workflow permissions default to empty and are granted per job.
+- zizmor pedantic audit passed. One intentionally ignored dangerous-trigger rule is documented in the Dependabot merge workflow; that workflow never checks out or executes pull-request code.
+- pip-audit passed after documenting five unique advisories in transitive dependencies of the Home Assistant Core CI test environment. The exception list is narrow and must be reviewed when the pinned Core version changes.
+- CodeQL Python analysis passed.
+- CI import, overlay, metadata, compilation and unit tests passed.
+- Home Assistant App metadata, shell checks, gateway tests and linux/amd64 plus linux/arm64 builds passed.
+- Repository metadata was independently rechecked: description populated, Wiki and Projects disabled, delete-branch-on-merge enabled.
+- No repository rulesets were returned. The legacy branch-protection endpoint is not readable by the connected GitHub integration, so any required-review rule could not be verified. The auto-merge workflow does not bypass such a rule.
+- Remaining security gates: enable Dependabot security alerts/security updates; confirm branch protection and required status checks; complete HAOS runtime, AppArmor and packet-capture leak tests.
