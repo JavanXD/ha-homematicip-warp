@@ -1,6 +1,5 @@
 """Unit tests for the WARP CONNECT proxy security boundary."""
 
-import asyncio
 import base64
 import socket
 import unittest
