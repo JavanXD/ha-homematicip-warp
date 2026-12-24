@@ -20,7 +20,7 @@ def main() -> int:
 
     if config["slug"] != "homematicip_warp_gateway":
         raise SystemExit("Unexpected App slug.")
-    if config["version"] != "0.2.0-alpha1":
+    if config["version"] != "0.2.0-alpha2":
         raise SystemExit("Unexpected App version.")
     if config["homeassistant"] != "2026.12.3":
         raise SystemExit("App minimum Core version is not the verified stable release.")
@@ -70,6 +70,8 @@ def main() -> int:
     dockerfile = (APP / "Dockerfile").read_text(encoding="utf-8")
     if "cloudflare-mesh" not in dockerfile:
         raise SystemExit("The headless Cloudflare Mesh package must be used.")
+    if "CLOUDFLARE_MESH_VERSION=2026.9.3927.0" not in dockerfile:
+        raise SystemExit("Cloudflare Mesh must be pinned to the reviewed stable version.")
     for label in ('io.hass.version=', 'io.hass.type="app"', 'io.hass.arch='):
         if label not in dockerfile:
             raise SystemExit(f"Missing Home Assistant image label: {label}")
