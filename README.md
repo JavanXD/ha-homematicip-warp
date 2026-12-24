@@ -7,7 +7,6 @@
 [![Open Homematic IP WARP Gateway](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=d8576d56_homematicip_warp_gateway)
 [![CI](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/ci.yml)
 [![App build](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml)
-[![Open HACS repository](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JavanXD&repository=ha-homematicip-warp&category=integration)
 
 An experimental Home Assistant integration and isolated Cloudflare WARP gateway that route only Homematic IP Cloud traffic through WARP. All unrelated Home Assistant traffic remains on the normal network path.
 
@@ -31,9 +30,11 @@ First use **Add repository**. Once the repository has been added and the app sto
 
 The app currently builds from its Dockerfile on the Home Assistant host. Prebuilt GHCR images will be published after HAOS runtime and fail-closed tests pass.
 
-### HACS custom integration
+### Custom integration distribution
 
-The HACS button opens the custom repository dialog. The integration is based on a pinned upstream Homematic IP Cloud release and adds a per-config-entry WARP transport.
+This repository currently combines a Home Assistant OS App (`apps/`) and a custom integration (`custom_components/`). Home Assistant 2026.11 and later use the built-in Marketplace, which refuses repositories that contain Home Assistant OS Apps. The integration therefore cannot currently be installed from this combined repository through Marketplace or listed in its catalog. The App remains installable as a separate App repository.
+
+If Marketplace distribution is desired, the integration must first be moved into its own public repository containing one integration, its `hacs.json`, README and release metadata. Until that split is completed, do not rely on the former HACS repository button or treat Marketplace installation as supported. See [TODO.md](TODO.md) for the distribution task and current release gates.
 
 ## WARP proxy controls
 
