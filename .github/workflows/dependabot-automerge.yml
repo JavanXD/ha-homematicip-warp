@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   auto-merge:
-    name: Merge eligible Dependabot action updates
+    name: Merge eligible Dependabot tooling updates
     if: >-
       github.repository == 'JavanXD/ha-homematicip-warp' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
@@ -31,9 +31,23 @@ jobs:
           github-token: ${{ github.token }}
       - name: Wait for CI and merge low-risk action updates
         if: >-
-          steps.metadata.outputs.package-ecosystem == 'github-actions' &&
-          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-           steps.metadata.outputs.update-type == 'version-update:semver-minor') &&
+          (
+            steps.metadata.outputs.package-ecosystem == 'github-actions' ||
+            (
+              steps.metadata.outputs.package-ecosystem == 'pip' &&
+              (
+                contains(steps.metadata.outputs.dependency-names, 'ruff') ||
+                contains(steps.metadata.outputs.dependency-names, 'yamllint') ||
+                contains(steps.metadata.outputs.dependency-names, 'pip-audit') ||
+                contains(steps.metadata.outputs.dependency-names, 'zizmor') ||
+                contains(steps.metadata.outputs.dependency-names, 'PyYAML')
+              )
+            )
+          ) &&
+          (
+            steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+            steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          ) &&
           steps.metadata.outputs.maintainer-changes != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
