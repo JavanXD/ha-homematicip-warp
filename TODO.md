@@ -303,8 +303,12 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Add ShellCheck for all three S6 service entrypoints. **Review:** Kept bash -n checks as well; ShellCheck adds static shell analysis.
 - [x] Add Ruff with security lint rules, yamllint and actionlint. **Review:** Tool versions are pinned in requirements-lint.txt; actionlint is installed at an exact version.
 - [x] Include lint tooling in pip-audit and Dependabot coverage.
-- [ ] Evaluate formatting and type checking after the first lint run. Do not introduce broad formatting churn into the mirrored upstream integration.
+- [x] Evaluate formatting and type checking after the first lint run. Ruff and security lint are enabled; no broad formatting churn was introduced into the mirrored upstream integration. A separate static type checker is deferred until the runtime/install path is validated.
 - [ ] Evaluate HACS Marketplace eligibility separately. The repository combines a custom integration with a Home Assistant OS App; current Marketplace guidance says repositories containing Home Assistant OS Apps are not accepted as Marketplace entries. Keep custom-repository support distinct from Marketplace submission.
+
+### 2026-12-24: Gateway startup message correction
+
+- Removed a stale startup warning claiming that no proxy or kill-switch existed. The gateway service now logs that the dedicated proxy service applies fail-closed IPv4/IPv6 rules. This corrects the service log only; it is not evidence of live firewall or HAOS validation.
 
 ### 2026-12-24: Installability roadmap and readiness audit
 - Added the north-star release objective and explicit G0–G5 gates for reproducible dependencies, CI/security, HAOS installation, integration transport, network isolation, and controlled alpha testing.
