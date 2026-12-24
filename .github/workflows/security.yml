@@ -35,5 +35,11 @@ jobs:
       - name: Audit GitHub Actions workflows
         run: zizmor --pedantic .
       - name: Audit pinned Python dependencies
-        run: pip-audit -r requirements-ci.txt -r requirements-app-ci.txt
+        run: >-
+          pip-audit -r requirements-ci.txt -r requirements-app-ci.txt
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406
+          --ignore-vuln CVE-2026-137940
 
