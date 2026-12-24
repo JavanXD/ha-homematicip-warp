@@ -77,7 +77,7 @@ Follow the [staged installation, upgrade and rollback guide](docs/HAOS-STAGED-TE
 
 ## Security automation
 
-Dependabot checks GitHub Actions, the gateway Dockerfile and pinned Python CI requirements weekly. Version updates have a seven-day cooldown; vulnerability-driven security updates are not delayed. GitHub Actions patch/minor dependency PRs are eligible for auto-merge only after CI checks complete successfully. Home Assistant and Homematic runtime dependency changes, Docker updates, major upgrades and arbitrary code changes are not auto-merged. Scheduled zizmor, pip-audit and CodeQL workflows provide additional checks. See TODO.md for repository settings that still require owner action.
+Dependabot checks GitHub Actions, the gateway Dockerfile and pinned Python CI requirements weekly. Version updates have a seven-day cooldown; vulnerability-driven security updates are not delayed. GitHub Actions patch/minor dependency PRs are eligible for auto-merge only after CI checks complete successfully. Home Assistant and Homematic runtime dependency changes, Docker updates, major upgrades and arbitrary code changes are not auto-merged. Scheduled zizmor, pip-audit and CodeQL workflows provide additional checks. Any narrowly scoped upstream test-environment advisory exceptions are documented in [docs/security-exceptions.md](docs/security-exceptions.md). See TODO.md for repository settings that still require owner action.
 
 ## Development status
 
