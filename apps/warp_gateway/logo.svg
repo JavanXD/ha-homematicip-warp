@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400" viewBox="0 0 1000 400" role="img" aria-labelledby="title desc">
+  <title id="title">Homematic IP WARP Gateway</title>
+  <desc id="desc">A secure home gateway routes Homematic IP cloud traffic through a protected WARP tunnel.</desc>
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102c52"/><stop offset="1" stop-color="#06162f"/></linearGradient>
+  </defs>
+  <g transform="translate(24 12)">
+    <path d="M170 8 310 64v110c0 100-59 166-140 204C89 340 30 274 30 174V64Z" fill="url(#shield)" stroke="#00cdeB" stroke-width="13" stroke-linejoin="round"/>
+    <path d="M113 159 170 111l57 48v74h-114Z" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+    <path d="M151 233v-38h38v38" fill="none" stroke="#00cdeb" stroke-width="11"/>
+    <path d="M135 91q35-33 70 0M147 108q23-21 46 0" fill="none" stroke="#00cdeb" stroke-width="10" stroke-linecap="round"/>
+    <path d="M91 263c-29 0-48-18-48-42 0-21 16-38 38-41 8-35 38-60 75-60 29 0 55 16 68 41 28-4 54 17 54 45 0 31-23 53-56 53H91Z" fill="#fff"/>
+    <path d="M91 262h166" stroke="#06162f" stroke-width="15"/>
+    <path d="M145 262v-35a25 25 0 0 1 50 0v35" fill="none" stroke="#06162f" stroke-width="13"/>
+    <path d="m151 247 19-17 19 17M158 263l12-11 12 11" fill="none" stroke="#00cdeb" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M38 229c24 41 76 63 132 63s108-22 132-63" fill="none" stroke="#ff8a00" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="390" y="188" fill="#07162f" font-size="76" font-weight="800" letter-spacing="1">HOMEMATIC IP</text>
+    <text x="394" y="264" fill="#00aeca" font-size="58" font-weight="650" letter-spacing="4">WARP GATEWAY</text>
+    <path d="M394 293h480" stroke="#d7e2ee" stroke-width="4" stroke-linecap="round"/>
+    <text x="394" y="334" fill="#52647b" font-size="25" font-weight="500" letter-spacing="2">SECURE CLOUD ROUTING</text>
+  </g>
+</svg>
