@@ -36,7 +36,7 @@ jobs:
         run: zizmor --pedantic .
       - name: Audit pinned Python dependencies
         run: >-
-          pip-audit -r requirements-ci.txt -r requirements-app-ci.txt
+          pip-audit -r requirements-ci.txt -r requirements-app-ci.txt -r requirements-lint.txt
           --ignore-vuln PYSEC-2026-4403
           --ignore-vuln PYSEC-2026-4404
           --ignore-vuln PYSEC-2026-4405
