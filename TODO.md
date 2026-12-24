@@ -207,8 +207,8 @@ This file is the source of truth for project progress. Completed items are struc
 
 ### 2026-12-24: Home Assistant-native validation and linting
 
-- [x] Add Home Assistant hassfest validation for the custom integration on every push and pull request. **Review:** Uses the Home Assistant-maintained action pinned to a full commit SHA.
-- [x] Add the official Home Assistant App linter and Hadolint for the gateway Dockerfile. **Review:** Both actions are pinned to immutable commit SHAs.
+- [x] Add Home Assistant hassfest validation for the custom integration on every push and pull request. **Review:** The first run exposed stale upstream documentation metadata, a pinned Core dependency, and a missing custom translation file. Fixed these in durable overlays: custom docs/issue tracker/codeowners, minimum homematicip requirement, and translations/en.json.
+- [x] Add Hadolint for the gateway Dockerfile and retain the dedicated Home Assistant App metadata validator. **Review:** The upstream App-linter action was tested but its GHCR image pull was denied in Actions, so it was removed rather than leaving a failing dependency.
 - [x] Add ShellCheck for all three S6 service entrypoints. **Review:** Kept bash -n checks as well; ShellCheck adds static shell analysis.
 - [x] Add Ruff with security lint rules, yamllint and actionlint. **Review:** Tool versions are pinned in requirements-lint.txt; actionlint is installed at an exact version.
 - [x] Include lint tooling in pip-audit and Dependabot coverage.
