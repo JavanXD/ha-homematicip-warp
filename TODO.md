@@ -2,6 +2,92 @@
 
 This file is the source of truth for project progress. Completed items are struck through and include a review note. Do not mark an item complete until its acceptance criteria have been checked.
 
+
+## North-star objective: installable and verifiably safe HAOS release
+
+**Goal:** Deliver a repeatably installable Home Assistant OS App plus HACS integration that routes only Homematic IP Cloud traffic through an isolated Cloudflare WARP tunnel, fails closed when the proxy path is unhealthy, survives normal restarts/upgrades, and can be rolled back without losing direct-mode access.
+
+**Current release state: NOT READY FOR USER INSTALLATION.** The repository has implementation code, unit/CI coverage and successful historical multi-architecture image builds. It has not yet passed a real HAOS installation, app-network connectivity, end-to-end Homematic REST/WebSocket, or packet-capture leak validation. Keep the App at experimental stage and do not publish a production release until the gates below are met.
+
+### Release gates and order
+
+1. **G0, reproducible source and dependencies**
+   - [ ] Pin every runtime dependency to a reviewed, reproducible version or immutable commit; remove floating `>=` runtime requirements where reproducibility/security requires an exact tested pin.
+   - [ ] Decide and document how the Homematic library fork is consumed. The integration currently declares `homematicip>=2.23.1`, so it does **not** consume `JavanXD/homematicip-rest-api`. Do not switch to the fork until its shared throttle changes, tests, and upstream compatibility are accepted.
+   - [ ] Finish the library fork's upstream-sync/patch workflow and establish a tested immutable commit for the integration dependency.
+   - [ ] Keep Home Assistant Core mirror, project overlays, and library fork changes in separate, reviewable layers. An upstream change must either reapply cleanly and pass tests or stop with an actionable conflict; never silently overwrite project patches.
+   - [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream notices.
+   - [ ] Make scheduled Home Assistant Core update checks detect the latest stable release, open an update PR, and run overlay, hassfest, compatibility and integration tests. Do not let the scheduled job blindly bump production pins.
+   - [ ] Add a parallel scheduled upstream check for the Homematic library fork, generating a reviewed update PR rather than pushing untested changes to the integration.
+
+2. **G1, CI and security baseline**
+   - [ ] Get all required CI, App build, CodeQL and security-analysis workflows green on one identical main commit. Cancelled superseded runs do not count as validation.
+   - [ ] Resolve the current hassfest failure and record the failing diagnostic and fix in the review log.
+   - [ ] Run the complete test suite, Ruff, type checks where practical, shell/YAML/action lint, app metadata validation, dependency audit and overlay drift tests.
+   - [ ] Add deterministic integration tests for config flow, direct-mode compatibility, proxy-mode selection, reauthentication, REST, WebSocket, recovery lookup, timer persistence, unload/reload and session cleanup.
+   - [ ] Add regression coverage for proxy 407/502, connect timeout, gateway restart, WARP disconnect, DNS failure, WebSocket handshake 429 and request cancellation.
+   - [ ] Keep security exceptions minimal, owner-documented, tied to exact upstream versions, and reviewed whenever those versions change.
+   - [ ] Confirm Dependabot alerts/security updates and required branch checks in GitHub settings. No auto-merge may bypass required checks or merge runtime dependency updates without dedicated integration validation.
+
+3. **G2, gateway app installability on real HAOS**
+   - [ ] Validate the App manifest against the current Supervisor/App schema and current App validation tooling.
+   - [ ] Review AppArmor profile, capabilities, device access and Supervisor security rating; justify every permission, especially `NET_ADMIN` and `/dev/net/tun`.
+   - [ ] Install the app on a real 64-bit HAOS Raspberry Pi 5 using the repository/App Store flow, not only Docker build CI.
+   - [ ] Verify first boot, TOS acceptance, token handling, D-Bus, WARP daemon, TUN interface, firewall, S6 supervision, restart and cold backup/restore.
+   - [ ] Verify the app's management API and CONNECT proxy are reachable from the intended HA app network only; confirm no host ports or unintended LAN exposure.
+   - [ ] Verify app-to-app DNS for the configured internal hostname from Home Assistant Core. Confirm the integration can resolve the hostname after app start and after restart.
+   - [ ] Verify ARM64 runtime behaviour and resource usage on the actual target device. amd64 image builds are not a substitute.
+
+4. **G3, integration behaviour and end-to-end proxy**
+   - [ ] Install the HACS integration on the same HAOS host and confirm existing config entries/default direct mode remain functional.
+   - [ ] Verify config flow, options flow, gateway token validation and reauthentication without exposing secrets in logs or diagnostics.
+   - [ ] Verify initial host lookup, registration, REST calls, WebSocket handshake/messages, recovery host lookup and reconnect all use the same per-entry proxy when WARP mode is enabled.
+   - [ ] Verify unrelated Home Assistant traffic and other config entries remain direct and are not affected by proxy settings.
+   - [ ] Verify the WARP switch is fail-closed: proxy errors must not trigger direct fallback. Verify Off explicitly returns this integration to direct Homematic IP Cloud.
+   - [ ] Verify short timer, default timer, persistent mode, timer expiry, restart restoration, manual Off, rapid toggles and concurrent reloads.
+   - [ ] Verify reconnect API cooldown, serialization, IP-change reporting and recovery from gateway/WARP restart.
+   - [ ] Verify diagnostics/entities never expose API tokens, WARP registration material, Homematic auth tokens or sensitive full URLs.
+
+5. **G4, network isolation and failure-injection proof**
+   - [ ] Capture traffic on the HAOS host and inside the app during normal operation and proxy mode. Document the expected interfaces and destinations.
+   - [ ] Prove IPv4 and IPv6 public egress from the proxy process can only use CloudflareWARP.
+   - [ ] Prove DNS from the proxy process cannot bypass the WARP DNS path; test the local WARP DNS stub and resolver failure.
+   - [ ] Disconnect WARP, stop the proxy, kill the WARP daemon, restart the gateway API and remove the tunnel interface independently. Prove Homematic proxy traffic fails closed in every case.
+   - [ ] Prove the physical host, Home Assistant Core and unrelated apps retain their ordinary network path.
+   - [ ] Test malformed CONNECT, disallowed host/port, suffix-confusion, private/link-local IP, unauthenticated access, IPv6 literals and management API authentication on the actual network.
+   - [ ] Save redacted test evidence and update ADR-0004 with observed results. Do not include tokens, auth headers or private registration data.
+
+6. **G5, controlled user-test candidate**
+   - [ ] Publish immutable multi-architecture App images to GHCR only after G2 and G4 pass, with provenance/SBOM and vulnerability scan.
+   - [ ] Create a versioned alpha release with exact integration/library/App/Core compatibility matrix and rollback instructions.
+   - [ ] Run the staged test on a non-production HAOS instance: backup, install app, install integration in direct mode, configure gateway, enable proxy for 5–10 minutes, observe device updates, switch back to direct, and verify recovery.
+   - [ ] Only after all previous checks pass, change App stage from experimental to the intended release stage and tell the user that installation/testing is ready.
+   - [ ] Keep production release blocked until repeated runtime tests, leak tests, upgrade/rollback and security review are complete.
+
+### Definition of "ready for Javan to install"
+
+Do not tell the user to install yet unless all of the following are true:
+- A single main commit has green CI, security analysis, CodeQL and multi-architecture App build.
+- The App has been installed and started successfully on HAOS ARM64, ideally the target Raspberry Pi 5.
+- The integration loads in direct mode and proxy mode on that host.
+- REST, WebSocket and recovery lookup are verified through the proxy.
+- Short-duration switching and rollback to direct mode work.
+- WARP disconnect/proxy crash tests prove fail-closed behaviour and no IPv4/IPv6/DNS bypass.
+- A tested release/tag and installation instructions are available.
+
+When the user-test gate is reached, provide the exact repository install steps, release/tag, tested HAOS/Core versions, known limitations and rollback instructions. Until then, explicitly say "not ready to install for testing" and identify the remaining blocker.
+
+### Execution priority
+
+Work in this order; do not spend time on optional features before the install path works:
+- **P0:** fix current CI/hassfest failure; finish library fork decision and pinning; validate app manifest and runtime startup on HAOS.
+- **P1:** complete integration end-to-end tests, per-entry lifecycle/timer tests and app-to-app networking.
+- **P2:** packet-capture/failure-injection proof, AppArmor review, diagnostics/security review.
+- **P3:** GHCR publication, alpha release, upgrade/rollback documentation and optional UI polish.
+
+Out of scope until the first usable alpha: multiple egress profiles, alternate WireGuard/VPS providers, elaborate dashboards, screenshots, and nonessential entity expansion.
+
+
 ## 0. Repository hygiene and upstream mirror
 
 - [x] Create public monorepo and document the intended traffic-isolation architecture.
