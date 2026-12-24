@@ -13,8 +13,9 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Replace interactive WARP registration with Cloudflare Mesh connector enrollment. The app now requires a Mesh node connector token and persists enrollment across restarts. Source: Cloudflare's current headless Mesh deployment guide.
 - [x] Separate the Mesh connector token from the local proxy/API token. They have different trust boundaries and must not be reused.
 - [x] Pin Cloudflare Mesh to stable Linux client 2026.9.3927.0. Verify package availability in both amd64 and arm64 image builds.
-- [ ] Create a dedicated public integration-only repository for Marketplace distribution. The GitHub connection currently provides repository read/write operations but no repository-creation operation; create the empty repository under the same owner, then mirror custom_components/homematicip_cloud_warp, hacs.json, release metadata and CI.
-- [ ] Verify the integration-only repository passes HACS/Marketplace validation and can be installed from the Home Assistant Marketplace.
+- [x] Add a deterministic integration-only repository packager and a manual publisher workflow. The snapshot contains only custom_components/homematicip_cloud_warp, HACS metadata, documentation, license notices, focused tests and CI. It explicitly excludes the Home Assistant App.
+- [ ] Create the empty public repository JavanXD/homematicip-cloud-warp and add a fine-grained PAT as the INTEGRATION_REPO_TOKEN Actions secret. The connected GitHub tool cannot create new repositories.
+- [ ] Run the publish-integration workflow, then verify the target repository passes HACS/Marketplace validation and can be installed from Home Assistant Marketplace.
 - [ ] Verify the App repository installs and the app config schema accepts Mesh token, API token and TOS acknowledgement.
 - [ ] Verify app first boot, Cloudflare Mesh connector registration, CloudflareWARP interface, authenticated proxy and management API on HAOS.
 - [ ] Verify integration direct mode, proxy mode, REST, initial lookup, registration, WebSocket, recovery lookup and reauthentication against a live HAOS host.
