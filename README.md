@@ -84,3 +84,8 @@ Dependabot checks GitHub Actions, the gateway Dockerfile and pinned Python CI re
 See [TODO.md](TODO.md) for completed work, open tasks, and review notes. See [gateway documentation](apps/warp_gateway/DOCS.md), [proxy transport design](docs/architecture/ADR-0002-integration-transport.md), and [proxy switch design](docs/architecture/ADR-0003-proxy-mode-switch.md) for implementation details.
 
 This project is not affiliated with eQ-3, Homematic IP, Home Assistant, or Cloudflare. Upstream source licenses and copyright notices remain with their respective authors.
+
+## Third-party notices
+
+The Homematic IP Python dependency is licensed under GPL-3.0-or-later. See [third-party notices](THIRD_PARTY_NOTICES.md) and the included [license text](LICENSES/GPL-3.0-or-later.txt).
+
