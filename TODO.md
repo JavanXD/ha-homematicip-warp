@@ -300,3 +300,14 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Include lint tooling in pip-audit and Dependabot coverage.
 - [ ] Evaluate formatting and type checking after the first lint run. Do not introduce broad formatting churn into the mirrored upstream integration.
 - [ ] Evaluate HACS Marketplace eligibility separately. The repository combines a custom integration with a Home Assistant OS App; current Marketplace guidance says repositories containing Home Assistant OS Apps are not accepted as Marketplace entries. Keep custom-repository support distinct from Marketplace submission.
+
+### 2026-12-24: Installability roadmap and readiness audit
+- Added the north-star release objective and explicit G0–G5 gates for reproducible dependencies, CI/security, HAOS installation, integration transport, network isolation, and controlled alpha testing.
+- Added a concrete definition of "ready for user testing" and P0–P3 execution order. Optional egress profiles and UI polish are deferred until the first usable alpha.
+- Confirmed the integration manifest currently uses `homematicip>=2.23.1`; it does not yet consume `JavanXD/homematicip-rest-api`. Fork integration is deliberately gated on a tested immutable commit and accepted fork tests.
+- Confirmed the gateway App remains `stage: experimental`, supports aarch64/amd64, and currently builds from source on the HA host. GHCR publishing is intentionally deferred.
+- Reviewed the staged HAOS guide. It is a useful procedure but explicitly assumes runtime checks that have not yet been performed.
+- CI status at review: recent runs were repeatedly cancelled by subsequent rapid commits. Run 51578630607 and run 51578793082 failed at the Home Assistant hassfest step; all later steps were skipped. The exact hassfest diagnostic was not available from the connected GitHub run metadata. A newer run for commit `45ed6205bb8ee6dbdfe8d379fc86478a1d4c00fd` was queued at the time of this review and is not counted as passing.
+- Upstream sync run 51578757186 completed successfully for commit `58a35e406a153fb46c09d879c2f2aa402aa53ff1`. This validates the sync workflow only, not HAOS runtime.
+- No real HAOS Raspberry Pi 5 installation, app-network DNS/connectivity check, end-to-end REST/WebSocket test, or packet-capture leak test has been evidenced. **Release readiness remains NOT READY.**
+- Next actions: obtain the full hassfest diagnostic from Actions logs, fix and rerun all checks on one stable commit; then validate the app on the actual HAOS host before considering an install candidate.
