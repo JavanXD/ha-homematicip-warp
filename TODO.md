@@ -175,3 +175,18 @@ This file is the source of truth for project progress. Completed items are struc
 - Found a Git push race in the initial workflow: two workflow runs overlapped with manual commits and the bot push was rejected. Remove automatic push-triggered runs and serialize scheduled/manual runs; handle concurrent main-branch updates safely.
 - Found the current integration constructs its REST context and WebSocket home using Home Assistant's shared HTTP client. A safe implementation must replace both transports per integration instance, not mutate the global client.
 - No WARP add-on, proxy transport, reconnect API, or diagnostic entities are implemented yet.
+
+
+## 8. Automated security maintenance (2026-12-24)
+
+- [x] Add Dependabot for GitHub Actions, Docker base images and pinned Python CI requirements. **Review:** Weekly schedules, seven-day version-update cooldown and capped PR volume. Security updates are not delayed by Dependabot cooldown.
+- [x] Pin every third-party GitHub Action used by CI to a full commit SHA and enable bot-managed refreshes. **Review:** checkout, setup-python, Docker build actions, CodeQL and Dependabot metadata action are pinned to immutable commit SHAs.
+- [x] Add workflow security analysis with zizmor in pedantic mode and Python dependency vulnerability auditing with pip-audit. **Review:** New scheduled and PR-triggered workflow; runtime dependencies are included in the audited pinned requirements.
+- [x] Add weekly CodeQL analysis for Python and PR/push scanning.
+- [x] Add Dependabot auto-merge for GitHub Actions patch/minor updates only, after CI reports success. **Review:** Uses pull_request_target without checking out or executing PR code; does not auto-merge Home Assistant, homematicip, Docker, major or arbitrary code changes.
+- [x] Ensure merged dependency PR branches are deleted automatically. **Review:** gh pr merge --delete-branch plus repository-level delete_branch_on_merge already enabled.
+- [x] Remove accidentally tracked Python bytecode and add repository ignore rules.
+- [x] Remove published Home Assistant App host-port mappings; keep the management API and CONNECT proxy app-network-only. **Review:** config no longer declares host ports; watchdog targets the internal app port.
+- [ ] Enable GitHub Dependabot alerts/security updates and allow auto-merge in repository Settings. **Review:** Repository API previously showed auto-merge disabled; settings write endpoint is not exposed in this connection.
+- [ ] Verify branch protection requires the CI/security checks and confirm whether any review requirement exists. Do not bypass branch protection or required checks.
+- [ ] Run new security workflows and remediate any findings before considering this project production-ready.
