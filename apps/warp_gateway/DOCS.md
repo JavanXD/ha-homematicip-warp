@@ -51,6 +51,8 @@ The proxy accepts CONNECT only. Its current destination allowlist is limited to 
 
 The app installs firewall rules for the dedicated unprivileged proxy UID. That UID may send public traffic only over the CloudflareWARP interface. Direct DNS to external resolvers is blocked; loopback WARP DNS and traffic to private app-network addresses are allowed. IPv4 and IPv6 are both covered. The WARP daemon itself runs separately and retains the direct network access it needs to establish the tunnel.
 
+The proxy supervisor also validates `/etc/resolv.conf` before starting the unprivileged proxy. Every configured nameserver must be one of Cloudflare One Client's documented local DNS proxy addresses: `127.0.2.2`, `127.0.2.3`, `fd01:db8:1111::2`, or `fd01:db8:1111::3`. Docker's embedded resolver, a router resolver, public DNS servers, malformed entries, or an empty resolver list cause startup to fail closed. This prevents the proxy from silently using a non-WARP DNS fallback. See [Cloudflare's client DNS architecture](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/client-architecture/).
+
 This firewall design is a security boundary that still requires runtime verification on the target HAOS version. Do not treat a successful image build as proof that no traffic can leak.
 
 ## Management API
