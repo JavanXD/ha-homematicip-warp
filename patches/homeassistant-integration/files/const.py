@@ -5,6 +5,7 @@ from homematicip.base.enums import DeviceType, FunctionalChannelType
 from homeassistant.const import Platform
 
 DOMAIN = "homematicip_cloud_warp"
+WARP_EGRESS_ID_PREFIX = f"{DOMAIN}:warp"
 
 PLATFORMS = [
     Platform.ALARM_CONTROL_PANEL,
