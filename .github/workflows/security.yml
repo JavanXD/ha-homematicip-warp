@@ -32,7 +32,7 @@ jobs:
       - name: Install pinned security tools
         run: python -m pip install -r requirements-security.txt
       - name: Audit GitHub Actions workflows
-        run: zizmor --pedantic .github/workflows
+        run: zizmor --pedantic .
       - name: Audit pinned Python dependencies
         run: pip-audit -r requirements-ci.txt -r requirements-app-ci.txt
 
