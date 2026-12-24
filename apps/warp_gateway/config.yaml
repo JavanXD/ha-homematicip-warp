@@ -1,5 +1,5 @@
 name: Homematic IP WARP Gateway
-version: "0.2.0-alpha1"
+version: "0.2.0-alpha2"
 slug: homematicip_warp_gateway
 description: Isolated Cloudflare WARP tunnel and fail-closed Homematic IP proxy
 url: https://github.com/JavanXD/ha-homematicip-warp/tree/main/apps/warp_gateway
