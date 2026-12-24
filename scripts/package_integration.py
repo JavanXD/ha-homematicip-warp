@@ -80,50 +80,50 @@ def package_integration(repository_root: Path, output: Path) -> None:
     (output / "README.md").write_text(
         f"""# Homematic IP Cloud WARP
 
-A Home Assistant custom integration for Homematic IP Cloud with an optional, "
-        "per-config-entry Cloudflare WARP gateway transport.
+A Home Assistant custom integration for Homematic IP Cloud with an optional,
+per-config-entry Cloudflare WARP gateway transport.
 
-> Experimental. A real HAOS installation, end-to-end Homematic traffic and "
-        "IPv4/IPv6/DNS leak testing are still required before production use.
+> Experimental. A real HAOS installation, end-to-end Homematic traffic and
+> IPv4/IPv6/DNS leak testing are still required before production use.
 
 ## Installation
 
-1. Install the separate [Homematic IP WARP Gateway App]({SOURCE_REPOSITORY}) "
-        "from its Home Assistant Apps repository.
+1. Install the separate [Homematic IP WARP Gateway App]({SOURCE_REPOSITORY})
+   from its Home Assistant Apps repository.
 2. Install this integration through Home Assistant Marketplace/HACS.
 3. Restart Home Assistant and add **HomematicIP Cloud WARP**.
 4. Register the Homematic IP Access Point normally. WARP is disabled by default.
-5. In integration options, configure the gateway hostname and the local API "
-        "token from the App.
-6. Enable **Use WARP proxy** only after the App reports WARP Connected and "
-        "proxy healthy.
+5. In integration options, configure the gateway hostname and the local API
+   token from the App.
+6. Enable **Use WARP proxy** only after the App reports WARP Connected and
+   proxy healthy.
 
-The App requires a Cloudflare Mesh connector token and a separate local API "
-        "token. Only the local API token is entered into this integration. "
-        "See the [gateway setup guide]({SOURCE_REPOSITORY}/blob/main/apps/warp_gateway/DOCS.md).
+The App requires a Cloudflare Mesh connector token and a separate local API
+token. Only the local API token is entered into this integration. See the
+[gateway setup guide]({SOURCE_REPOSITORY}/blob/main/apps/warp_gateway/DOCS.md).
 
 ## Routing behaviour
 
 - Off: direct Homematic IP Cloud access.
-- On: Homematic REST, lookup and WebSocket traffic uses the authenticated "
-        "gateway proxy. There is no direct fallback.
-- Temporary proxy mode can automatically return to direct mode after the "
-        "configured duration.
+- On: Homematic REST, lookup and WebSocket traffic uses the authenticated
+  gateway proxy. There is no direct fallback.
+- Temporary proxy mode can automatically return to direct mode after the
+  configured duration.
 - Other Home Assistant traffic is not routed through WARP.
 
 ## Compatibility
 
 - Home Assistant Core 2026.12.3 or newer.
-- The integration declares the Home Assistant-managed dependency "
-        "homematicip>=2.23.1.
+- The integration declares the Home Assistant-managed dependency
+  homematicip>=2.23.1.
 - The gateway App is maintained in the separate source repository.
 
 ## Security
 
-The integration stores the local API token in Home Assistant config-entry "
-        "options, uses a dedicated per-entry HTTP client, keeps TLS verification "
-        "enabled, and does not change global proxy or DNS settings. Do not publish "
-        "API tokens, Homematic authentication tokens or diagnostic payloads.
+The integration stores the local API token in Home Assistant config-entry
+options, uses a dedicated per-entry HTTP client, keeps TLS verification
+enabled, and does not change global proxy or DNS settings. Do not publish
+API tokens, Homematic authentication tokens or diagnostic payloads.
 
 See [third-party notices](THIRD_PARTY_NOTICES.md) and [license details](LICENSES/).
 """,
