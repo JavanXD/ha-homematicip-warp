@@ -25,6 +25,7 @@ concurrency:
 
 jobs:
   checks:
+    name: Validate app
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -52,6 +53,7 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_gateway*.py' -v
 
   build:
+    name: Build container images
     needs: checks
     permissions:
       contents: read
@@ -67,6 +69,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Set up QEMU
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
       - name: Set up Docker Buildx
