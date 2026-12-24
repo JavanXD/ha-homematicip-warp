@@ -31,6 +31,7 @@ RUN set -euxo pipefail; \
 
 COPY gateway_proxy.py /app/gateway_proxy.py
 COPY gateway_api.py /app/gateway_api.py
+COPY dns_guard.py /app/dns_guard.py
 COPY rootfs /
 
 RUN chmod 0755 \
