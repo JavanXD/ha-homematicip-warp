@@ -119,7 +119,13 @@ jobs:
             echo "No changes for the reviewed upstream pin."
             exit 0
           fi
-          BRANCH="automation/upstream-sync-${GITHUB_RUN_ID}"
+          BRANCH="automation/upstream-sync"
+          if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" >/dev/null 2>&1; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "An upstream candidate branch already exists. Review or remove it before another candidate is generated."
+            echo "Existing candidate: https://github.com/${{ github.repository }}/tree/$BRANCH" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           git commit -m "chore: sync Homematic IP integration from Home Assistant Core"
           AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" \
