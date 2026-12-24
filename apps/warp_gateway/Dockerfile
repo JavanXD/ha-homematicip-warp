@@ -10,7 +10,11 @@ LABEL \
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN set -eux; \
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# hadolint ignore=DL3008
+# Debian security updates should flow through the current Trixie repositories.
+RUN set -euxo pipefail; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
       ca-certificates \
