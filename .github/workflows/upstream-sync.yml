@@ -19,9 +19,9 @@ jobs:
     name: Prepare reviewed Home Assistant integration update
     timeout-minutes: 60
     permissions:
-      contents: write
-      pull-requests: write
-      actions: write
+      contents: write # Pushes a dedicated automation branch for a reviewed upstream update.
+      pull-requests: write # Opens the review pull request for that branch.
+      actions: write # Dispatches full CI because GITHUB_TOKEN PR events do not trigger workflows.
     runs-on: ubuntu-latest
     steps:
       - name: Check out this repository
@@ -53,8 +53,11 @@ jobs:
 
       - name: Stop when a new Core release needs overlay review
         if: steps.versions.outputs.latest != steps.versions.outputs.pinned
+        env:
+          LATEST_CORE: ${{ steps.versions.outputs.latest }}
+          PINNED_CORE: ${{ steps.versions.outputs.pinned }}
         run: |
-          echo "::notice::Home Assistant Core ${{ steps.versions.outputs.latest }} is newer than the reviewed pin ${{ steps.versions.outputs.pinned }}. Overlay rebasing must be reviewed before automated sync can proceed."
+          echo "::notice::Home Assistant Core $LATEST_CORE is newer than the reviewed pin $PINNED_CORE. Overlay rebasing must be reviewed before automated sync can proceed."
           exit 0
 
       - name: Check out pinned Home Assistant Core
@@ -133,6 +136,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.changes.outputs.branch }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           gh workflow run ci.yml --ref "$BRANCH"
           for attempt in $(seq 1 90); do
@@ -142,10 +146,10 @@ jobs:
             CONCLUSION="$(printf '%s' "$RUN_JSON" | jq -r '.[0].conclusion // empty')"
             if [[ -n "$RUN_ID" && "$STATUS" == "completed" ]]; then
               if [[ "$CONCLUSION" == "success" ]]; then
-                echo "Full CI passed: https://github.com/${{ github.repository }}/actions/runs/$RUN_ID"
+                echo "Full CI passed: https://github.com/$REPOSITORY/actions/runs/$RUN_ID"
                 exit 0
               fi
-              echo "Full CI failed: https://github.com/${{ github.repository }}/actions/runs/$RUN_ID"
+              echo "Full CI failed: https://github.com/$REPOSITORY/actions/runs/$RUN_ID"
               exit 1
             fi
             sleep 20
