@@ -24,9 +24,8 @@ jobs:
     name: Prepare reviewed Home Assistant integration update
     timeout-minutes: 60
     permissions:
-      contents: write # Pushes a dedicated automation branch for a reviewed upstream update.
-      pull-requests: write # Opens the review pull request for that branch.
-      actions: write # Dispatches full CI because GITHUB_TOKEN PR events do not trigger workflows.
+      contents: write # Pushes a dedicated candidate branch without changing main.
+      actions: write # Dispatches full CI for the exact candidate branch.
     runs-on: ubuntu-latest
     steps:
       - name: Check out this repository
@@ -128,17 +127,6 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
 
-      - name: Open upstream update pull request
-        if: steps.changes.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ steps.changes.outputs.branch }}
-          CORE_REF: ${{ steps.versions.outputs.pinned }}
-        run: |
-          gh pr create --base main --head "$BRANCH" \
-            --title "chore: sync Homematic IP integration from Home Assistant Core" \
-            --body "Automated mirror update for the already-reviewed Home Assistant Core pin $CORE_REF. The source sync, project overlays, JSON validation, Python compilation and unit tests ran before this PR was opened. Full CI is dispatched against this exact branch below. This workflow never writes directly to main and never auto-merges upstream runtime changes."
-
       - name: Dispatch full CI for the exact update branch
         if: steps.changes.outputs.changed == 'true'
         env:
@@ -155,6 +143,8 @@ jobs:
             if [[ -n "$RUN_ID" && "$STATUS" == "completed" ]]; then
               if [[ "$CONCLUSION" == "success" ]]; then
                 echo "Full CI passed: https://github.com/$REPOSITORY/actions/runs/$RUN_ID"
+                echo "Upstream candidate branch: $BRANCH" >> "$GITHUB_STEP_SUMMARY"
+                echo "Full CI run: https://github.com/$REPOSITORY/actions/runs/$RUN_ID" >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               fi
               echo "Full CI failed: https://github.com/$REPOSITORY/actions/runs/$RUN_ID"
