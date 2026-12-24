@@ -69,6 +69,7 @@ jobs:
 
   build:
     name: Build container images
+    timeout-minutes: 45
     needs: checks
     permissions:
       contents: read
