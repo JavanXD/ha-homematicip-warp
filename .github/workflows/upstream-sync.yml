@@ -4,6 +4,11 @@ on:
   push:
     paths:
       - ".github/workflows/upstream-sync.yml"
+      - "patches/homeassistant-integration/**"
+      - "scripts/sync_upstream.py"
+      - "scripts/apply_patches.py"
+      - "tests/**"
+      - "requirements-ci.txt"
   workflow_dispatch:
   schedule:
     - cron: "23 4 * * *"
