@@ -47,6 +47,12 @@ class GatewayProxyTests(unittest.TestCase):
         self.assertIsNone(parse_connect_target("127.0.0.1:443"))
         self.assertIsNone(parse_connect_target("example.com:443"))
         self.assertIsNone(parse_connect_target("lookup.homematic.com"))
+        self.assertIsNone(parse_connect_target("lookup.homematic.com:443/path"))
+        self.assertIsNone(parse_connect_target("lookup.homematic.com:443?query"))
+        self.assertIsNone(parse_connect_target("lookup.homematic.com:443#fragment"))
+        self.assertIsNone(parse_connect_target("lookup.homematic.com:443\\\\path"))
+        self.assertIsNone(parse_connect_target("user@lookup.homematic.com:443"))
+        self.assertIsNone(parse_connect_target(" lookup.homematic.com:443"))
 
     def test_proxy_authorization(self) -> None:
         valid = base64.b64encode(f"warp:{self.token}".encode()).decode()
