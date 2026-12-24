@@ -20,4 +20,4 @@ See [full documentation](DOCS.md), [changelog](CHANGELOG.md), [project roadmap](
 
 ## Network exposure
 
-The gateway does not publish host ports. Its authenticated CONNECT proxy and management API are intended to be reachable only from the Home Assistant app network. Do not add host port mappings or expose either service to the LAN or internet.
+The gateway does not publish host ports. Its authenticated CONNECT proxy and management API are intended to be reachable only from the Home Assistant app network. Before starting the proxy, a DNS guard verifies that every configured resolver is a Cloudflare WARP local DNS endpoint. A Docker, router, public or otherwise unexpected resolver keeps the proxy stopped. Do not add host port mappings or expose either service to the LAN or internet.
