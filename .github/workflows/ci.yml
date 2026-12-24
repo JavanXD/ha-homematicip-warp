@@ -97,3 +97,36 @@ jobs:
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+  fork-compatibility:
+    name: Validate egress integration against library fork
+    needs: checks
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install pinned integration test dependencies
+        run: python -m pip install -r requirements-ci.txt
+
+      - name: Install the tested Homematic library fork commit
+        run: >-
+          python -m pip install --no-deps --force-reinstall
+          git+https://github.com/JavanXD/homematicip-rest-api.git@32438dc5a753dc3e81b88c39d5e7d36beeb1dafd
+
+      - name: Verify egress coordinator API
+        run: |
+          python -c "import inspect; from homematicip.connection.connection_context import ConnectionContextBuilder; from homematicip.connection.throttling import get_throttle_coordinator; assert 'egress_id' in inspect.signature(ConnectionContextBuilder.build_context_async).parameters; assert callable(get_throttle_coordinator)"
+
+      - name: Run egress integration tests against the fork
+        run: python -m unittest discover -s tests -p test_egress_throttle.py -v
