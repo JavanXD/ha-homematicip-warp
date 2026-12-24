@@ -2,6 +2,8 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import json
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -86,6 +88,67 @@ class WarpManagementApiTests(unittest.TestCase):
         status, result = gateway_api._reconnect("test-token")
         self.assertEqual(status, 429)
         self.assertEqual(result["retry_after"], 300)
+
+    def test_persisted_reconnect_state_is_restored(self):
+        with TemporaryDirectory() as directory:
+            state_file = Path(directory) / "gateway-state.json"
+            state_file.write_text(
+                json.dumps(
+                    {
+                        "reconnect_count": 7,
+                        "last_reconnect": "2026-12-24T10:00:00+00:00",
+                        "last_reconnect_epoch": 1_000.0,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            gateway_api._STATE.clear()
+            with patch.object(gateway_api, "STATE_FILE", state_file):
+                gateway_api._load_state()
+            self.assertEqual(gateway_api._STATE["reconnect_count"], 7)
+            self.assertEqual(gateway_api._LAST_RECONNECT_AT, 1_000.0)
+
+    @patch.object(gateway_api, "_save_state")
+    @patch.object(gateway_api, "_warp_status", return_value=(True, "Connected"))
+    @patch.object(
+        gateway_api.subprocess,
+        "run",
+        return_value=SimpleNamespace(returncode=0, stdout="", stderr=""),
+    )
+    def test_concurrent_reconnect_requests_are_serialized(
+        self, _run, _status, _save
+    ):
+        entered_probe = threading.Event()
+        release_probe = threading.Event()
+        probe_calls = 0
+
+        def probe(_token, force=False):
+            nonlocal probe_calls
+            probe_calls += 1
+            if probe_calls == 1:
+                entered_probe.set()
+                self.assertTrue(release_probe.wait(timeout=3))
+                return {"egress_ip": "198.51.100.10"}
+            return {"healthy": True, "egress_ip": "198.51.100.10"}
+
+        results = []
+        with patch.object(gateway_api, "_get_probe", side_effect=probe):
+            first = threading.Thread(
+                target=lambda: results.append(gateway_api._reconnect("test-token"))
+            )
+            second = threading.Thread(
+                target=lambda: results.append(gateway_api._reconnect("test-token"))
+            )
+            first.start()
+            self.assertTrue(entered_probe.wait(timeout=3))
+            second.start()
+            release_probe.set()
+            first.join(timeout=3)
+            second.join(timeout=3)
+
+        self.assertFalse(first.is_alive())
+        self.assertFalse(second.is_alive())
+        self.assertEqual(sorted(status for status, _ in results), [200, 429])
 
 
 if __name__ == "__main__":
