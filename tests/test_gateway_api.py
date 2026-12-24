@@ -33,6 +33,17 @@ class WarpStatusTests(unittest.TestCase):
         )
         self.assertFalse(gateway_api._warp_status()[0])
 
+    def test_app_enrolls_with_mesh_connector_token(self):
+        root = Path(__file__).resolve().parents[1]
+        startup = (
+            root / "apps" / "warp_gateway" / "rootfs" / "etc" / "s6-overlay"
+            / "s6-rc.d" / "warp-gateway" / "run"
+        ).read_text(encoding="utf-8")
+        self.assertIn('connector new "$MESH_TOKEN"', startup)
+        self.assertIn("mesh-connector-registered", startup)
+        self.assertNotIn("registration new", startup)
+        self.assertNotIn("mode warp+doh", startup)
+
 
 class WarpManagementApiTests(unittest.TestCase):
     def setUp(self):
