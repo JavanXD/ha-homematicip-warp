@@ -22,7 +22,7 @@ An experimental Home Assistant integration and isolated Cloudflare WARP gateway 
 
 ### Home Assistant App
 
-First use **Add repository**. Once the repository has been added and the app store refreshed, use **Open app** to jump to the app page, or open **Settings → Apps → Install app** and select *Homematic IP WARP Gateway*.
+First use **Add repository**. Once the repository has been added and the app store refreshed, use **Open app** to jump to the app page, or open **Settings → Apps → Install app** and select *Homematic IP WARP Gateway*. The app requires a Cloudflare Mesh connector token from **Cloudflare dashboard → Networking → Mesh → Add participant → Add node**, plus a separate random local API token. See the [app setup guide](apps/warp_gateway/DOCS.md).
 
 - [App introduction](apps/warp_gateway/README.md)
 - [App documentation](apps/warp_gateway/DOCS.md)
