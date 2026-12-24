@@ -20,7 +20,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .const import DOMAIN
 
-_HOST_LABEL = re.compile(r"^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$")
+_HOST_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 
 
 def validate_gateway_host(value: str) -> str:
@@ -74,6 +74,7 @@ class WarpGatewayCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 f"{self.api_url}/api/v1/status",
                 headers=self.headers,
                 timeout=aiohttp.ClientTimeout(total=25),
+                allow_redirects=False,
             ) as response:
                 response.raise_for_status()
                 data = await response.json()
@@ -90,6 +91,7 @@ class WarpGatewayCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 f"{self.api_url}/api/v1/reconnect",
                 headers=self.headers,
                 timeout=aiohttp.ClientTimeout(total=90),
+                allow_redirects=False,
             ) as response:
                 data = await response.json()
                 if response.status == 429:
