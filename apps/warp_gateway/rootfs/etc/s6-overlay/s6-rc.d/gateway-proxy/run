@@ -48,7 +48,12 @@ ensure_family_firewall() {
 
   # The proxy UID must never bypass WARP for private or link-local destinations.
   # Only loopback (for local health checks) and the WARP interface are allowed.
-  accept_count="$(("$tool" -S "$GATEWAY_CHAIN" | grep -c -- ' -j ACCEPT  if [[ "$valid" -ne 1 ]]; then
+  accept_count="$(\"$tool\" -S \"$GATEWAY_CHAIN\" | grep -c -- ' -j ACCEPT$' || true)";
+  if [[ "$accept_count" -ne 2 ]]; then
+    valid=0
+  fi
+
+  if [[ "$valid" -ne 1 ]]; then
     # Block the proxy UID first. Rebuild the active chain only while this
     # emergency rule is ahead of it, so an empty chain can never fail open.
     "$tool" -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$FAILSAFE_CHAIN"
