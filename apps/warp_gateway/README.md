@@ -14,3 +14,8 @@ The custom Homematic IP integration contains a per-config-entry transport for th
 - Required configuration: API token of at least 32 characters
 
 See [full documentation](DOCS.md), [changelog](CHANGELOG.md), [project roadmap](../../TODO.md), and [architecture decisions](../../docs/architecture/).
+
+
+## Network exposure
+
+The gateway does not publish host ports. Its authenticated CONNECT proxy and management API are intended to be reachable only from the Home Assistant app network. Do not add host port mappings or expose either service to the LAN or internet. The app's watchdog probes the internal management API on port 8765.
