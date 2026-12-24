@@ -8,8 +8,7 @@ on:
   schedule:
     - cron: "23 4 * * *"
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: upstream-sync
@@ -17,16 +16,19 @@ concurrency:
 
 jobs:
   sync:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Check out this repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Check out Home Assistant Core
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           repository: home-assistant/core
           ref: 2026.12.3
           path: upstream/core
@@ -60,6 +62,8 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Commit upstream changes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -71,5 +75,6 @@ jobs:
           git commit -m "chore: sync Homematic IP integration from Home Assistant Core"
           # Rebase over any manual commits that landed during the sync job.
           # Abort on conflicts rather than force-pushing or overwriting user work.
-          git pull --rebase origin main
-          git push
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" pull --rebase origin main
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" push origin HEAD:main
