@@ -1,6 +1,7 @@
 name: Dependabot auto-merge
 
 on:
+  # zizmor: ignore[dangerous-triggers] -- This workflow never checks out or executes PR code; it only reads Dependabot metadata and merges narrowly-scoped bot updates after checks pass.
   pull_request_target:
     types: [opened, synchronize, reopened]
 
@@ -12,14 +13,15 @@ concurrency:
 
 jobs:
   auto-merge:
+    name: Merge eligible Dependabot action updates
     if: >-
       github.repository == 'JavanXD/ha-homematicip-warp' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.base.ref == 'main'
     permissions:
-      contents: write
-      pull-requests: write
-      checks: read
+      contents: write # Required to merge the bot PR after all checks pass.
+      pull-requests: write # Required to read and merge the pull request.
+      checks: read # Required to wait for CI results.
     runs-on: ubuntu-latest
     steps:
       - name: Read Dependabot update metadata
