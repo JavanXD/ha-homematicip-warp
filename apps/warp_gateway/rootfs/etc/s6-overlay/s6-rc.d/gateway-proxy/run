@@ -20,9 +20,10 @@ chmod 0640 /run/gateway/api_token
 ensure_family_firewall() {
   local tool="$1"
   local family="$2"
-  local rules
   local valid=1
   local first_rule
+  local rule
+  local -a rule_args
 
   "$tool" -N "$FAILSAFE_CHAIN" 2>/dev/null || true
   if ! "$tool" -C "$FAILSAFE_CHAIN" -j REJECT 2>/dev/null; then
@@ -39,7 +40,8 @@ ensure_family_firewall() {
     "-j REJECT"
   )
   for rule in "${required_rules[@]}"; do
-    if ! "$tool" -C "$GATEWAY_CHAIN" $rule 2>/dev/null; then
+    read -r -a rule_args <<< "$rule"
+    if ! "$tool" -C "$GATEWAY_CHAIN" "${rule_args[@]}" 2>/dev/null; then
       valid=0
     fi
   done
