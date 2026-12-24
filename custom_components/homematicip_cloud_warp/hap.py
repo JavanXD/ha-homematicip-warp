@@ -183,6 +183,7 @@ class HomematicipAuth:
             authtoken = await self.auth.request_auth_token()
             self.client_id = await self.auth.confirm_auth_token(authtoken)
         except HmipConnectionError:
+            await self.async_close()
             return False
         await self.async_close()
         return authtoken
