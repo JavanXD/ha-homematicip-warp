@@ -304,7 +304,8 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Add Ruff with security lint rules, yamllint and actionlint. **Review:** Tool versions are pinned in requirements-lint.txt; actionlint is installed at an exact version.
 - [x] Include lint tooling in pip-audit and Dependabot coverage.
 - [x] Evaluate formatting and type checking after the first lint run. Ruff and security lint are enabled; no broad formatting churn was introduced into the mirrored upstream integration. A separate static type checker is deferred until the runtime/install path is validated.
-- [ ] Evaluate HACS Marketplace eligibility separately. The repository combines a custom integration with a Home Assistant OS App; current Marketplace guidance says repositories containing Home Assistant OS Apps are not accepted as Marketplace entries. Keep custom-repository support distinct from Marketplace submission.
+- [x] Evaluate HACS/Marketplace eligibility separately. **Review:** Home Assistant 2026.11+ Marketplace refuses repositories containing Home Assistant OS Apps; this combined repository cannot be added as an integration custom repository or catalog entry. Updated README to remove the misleading HACS badge and explain the limitation. Sources: https://www.home-assistant.io/integrations/marketplace and https://contributors.home-assistant.io/marketplace/reference/repository-structure/.
+- [ ] If Marketplace integration distribution is required, split `custom_components/homematicip_cloud_warp` into a dedicated public integration repository with its own `hacs.json`, README, releases and CI. Keep this repository as the App repository; do not try to make one repository serve both Marketplace types.
 
 ### 2026-12-24: Proxy authority parsing and third-party notices
 
