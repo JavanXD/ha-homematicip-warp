@@ -81,7 +81,9 @@ class WarpProxyWebsocketHandler(WebsocketHandler):
     def __init__(self, proxy_url: str, proxy_token: str) -> None:
         super().__init__()
         self._proxy_url = proxy_url
-        self._proxy_auth = aiohttp.BasicAuth("warp", proxy_token)
+        self._proxy_headers = {
+            "Proxy-Authorization": aiohttp.encode_basic_auth("warp", proxy_token)
+        }
 
     async def _connect(self, context: ConnectionContext) -> None:
         """Reconnect the WebSocket through the configured CONNECT proxy."""
@@ -116,7 +118,7 @@ class WarpProxyWebsocketHandler(WebsocketHandler):
                             heartbeat=self.HEARTBEAT_INTERVAL,
                             ssl=get_ssl_verify(context.enforce_ssl, context.ssl_ctx),
                             proxy=self._proxy_url,
-                            proxy_auth=self._proxy_auth,
+                            proxy_headers=self._proxy_headers,
                         ),
                         timeout=self.CONNECT_TIMEOUT,
                     )
