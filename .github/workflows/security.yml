@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   workflow-security:
+    name: Audit workflows and Python dependencies
     permissions:
       contents: read
     runs-on: ubuntu-latest
