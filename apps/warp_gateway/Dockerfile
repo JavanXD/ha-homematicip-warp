@@ -12,8 +12,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# hadolint ignore=DL3008
 # Debian security updates should flow through the current Trixie repositories.
+# hadolint ignore=DL3008
 RUN set -euxo pipefail; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
