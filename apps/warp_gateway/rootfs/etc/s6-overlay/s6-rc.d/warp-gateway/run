@@ -38,6 +38,7 @@ fi
 /bin/warp-svc --accept-tos &
 WARP_PID=$!
 
+# shellcheck disable=SC2329 # Invoked indirectly by the EXIT trap.
 cleanup() {
   kill "$WARP_PID" "$DBUS_PID" 2>/dev/null || true
   wait "$WARP_PID" "$DBUS_PID" 2>/dev/null || true
