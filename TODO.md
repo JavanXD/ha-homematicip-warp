@@ -311,3 +311,12 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - Upstream sync run 51578757186 completed successfully for commit `58a35e406a153fb46c09d879c2f2aa402aa53ff1`. This validates the sync workflow only, not HAOS runtime.
 - No real HAOS Raspberry Pi 5 installation, app-network DNS/connectivity check, end-to-end REST/WebSocket test, or packet-capture leak test has been evidenced. **Release readiness remains NOT READY.**
 - Next actions: obtain the full hassfest diagnostic from Actions logs, fix and rerun all checks on one stable commit; then validate the app on the actual HAOS host before considering an install candidate.
+
+
+## Review log: hassfest manifest-order failure (2026-12-24)
+
+- [x] Retrieved the full failed CI job log for run 51578793082. **Finding:** upstream sync and project overlays completed successfully; Home Assistant hassfest rejected `custom_components/homematicip_cloud_warp/manifest.json` because keys after `domain` and `name` were not alphabetical. This is a deterministic project overlay defect, not a Home Assistant runtime or dependency failure.
+- [x] Reordered the project-owned source manifest at `patches/homeassistant-integration/files/manifest.json` so its first two keys are `domain`, `name`, followed by alphabetical keys. This is the source of truth copied over the upstream manifest during CI.
+- [x] Added a regression test that reads the tracked overlay manifest and enforces hassfest key ordering.
+- [ ] Verify the new main-branch CI run passes hassfest and all subsequent steps on one SHA. Do not mark the CI gate complete until the full run finishes.
+- [ ] Re-run the remaining integration, App build, CodeQL and security checks after the fix; current release remains NOT READY FOR USER INSTALLATION.
