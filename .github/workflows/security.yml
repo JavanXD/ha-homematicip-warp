@@ -42,4 +42,3 @@ jobs:
           --ignore-vuln PYSEC-2026-4405
           --ignore-vuln PYSEC-2026-4406
           --ignore-vuln CVE-2026-137940
-
