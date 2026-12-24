@@ -11,12 +11,16 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     name: Analyze Python
     permissions:
       contents: read
-      security-events: write
+      security-events: write # Required to publish CodeQL SARIF results.
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
