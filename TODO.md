@@ -15,6 +15,9 @@ This file is the source of truth for project progress. Completed items are struc
    - [ ] Pin every runtime dependency to a reviewed, reproducible version or immutable commit; remove floating `>=` runtime requirements where reproducibility/security requires an exact tested pin.
    - [ ] Decide and document how the Homematic library fork is consumed. The integration currently declares `homematicip>=2.23.1`, so it does **not** consume `JavanXD/homematicip-rest-api`. Do not switch to the fork until its shared throttle changes, tests, and upstream compatibility are accepted.
    - [ ] Finish the library fork's upstream-sync/patch workflow and establish a tested immutable commit for the integration dependency.
+   - [x] Add forward-compatible `egress_id` propagation through WARP context construction, recovery URL lookup and the custom WebSocket handler. The key is stable per normalized gateway host; direct connections keep the default coordinator.
+   - [ ] Pin the integration to the immutable library fork commit after its full CI passes and upstream compatibility is accepted. Until then, compatibility detection keeps the released dependency working and egress isolation remains inactive on versions without the new API.
+   - [ ] Validate WARP/direct isolation and cross-config-entry sharing against the pinned library fork.
    - [ ] Keep Home Assistant Core mirror, project overlays, and library fork changes in separate, reviewable layers. An upstream change must either reapply cleanly and pass tests or stop with an actionable conflict; never silently overwrite project patches.
    - [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream notices.
    - [ ] Make scheduled Home Assistant Core update checks detect the latest stable release, open an update PR, and run overlay, hassfest, compatibility and integration tests. Do not let the scheduled job blindly bump production pins.
