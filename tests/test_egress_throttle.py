@@ -106,6 +106,41 @@ class EgressContextTests(IsolatedAsyncioTestCase):
             "homematicip_cloud_warp:warp:gateway.example",
         )
 
+    async def test_proxy_relookup_passes_egress_id_to_new_library_api(self):
+        context = WarpProxyConnectionContext(
+            accesspoint_id="access-point",
+            rest_url="https://old.invalid",
+            websocket_url="wss://old.invalid/ws",
+            egress_id="homematicip_cloud_warp:warp:gateway.example",
+        )
+        resolver = MagicMock()
+        resolver.lookup_urls_async = AsyncMock(
+            return_value=("https://new.invalid", "wss://new.invalid/ws")
+        )
+        with (
+            patch(
+                "custom_components.homematicip_cloud_warp.proxy_transport.ConnectionUrlResolver",
+                return_value=resolver,
+            ),
+            patch(
+                "custom_components.homematicip_cloud_warp.proxy_transport.ClientCharacteristicsBuilder.get",
+                return_value=MagicMock(),
+            ),
+            patch(
+                "custom_components.homematicip_cloud_warp.proxy_transport.supports_keyword_argument",
+                return_value=True,
+            ),
+        ):
+            changed = await context.relookup_urls_async()
+
+        self.assertTrue(changed)
+        self.assertEqual(context.rest_url, "https://new.invalid")
+        self.assertEqual(context.websocket_url, "wss://new.invalid/ws")
+        self.assertEqual(
+            resolver.lookup_urls_async.await_args.kwargs["egress_id"],
+            context.egress_id,
+        )
+
 
 class WarpWebsocketThrottleTests(IsolatedAsyncioTestCase):
     async def test_proxy_websocket_uses_egress_coordinator_and_retry_after(self):
