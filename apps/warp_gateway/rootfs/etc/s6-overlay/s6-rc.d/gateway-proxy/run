@@ -46,18 +46,61 @@ ensure_family_firewall() {
     fi
   done
 
-  if [[ "$family" == "ipv4" ]]; then
-    for subnet in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
-      if ! "$tool" -C "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT 2>/dev/null; then
-        valid=0
-      fi
+  # The proxy UID must never bypass WARP for private or link-local destinations.
+  # Only loopback (for local health checks) and the WARP interface are allowed.
+  accept_count="$(("$tool" -S "$GATEWAY_CHAIN" | grep -c -- ' -j ACCEPT  if [[ "$valid" -ne 1 ]]; then
+    # Block the proxy UID first. Rebuild the active chain only while this
+    # emergency rule is ahead of it, so an empty chain can never fail open.
+    "$tool" -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$FAILSAFE_CHAIN"
+    "$tool" -F "$GATEWAY_CHAIN"
+    "$tool" -A "$GATEWAY_CHAIN" -o lo -j ACCEPT
+    "$tool" -A "$GATEWAY_CHAIN" -o "$WARP_INTERFACE" -j ACCEPT
+    "$tool" -A "$GATEWAY_CHAIN" -p udp --dport 53 -j REJECT
+    "$tool" -A "$GATEWAY_CHAIN" -p tcp --dport 53 -j REJECT
+    "$tool" -A "$GATEWAY_CHAIN" -j REJECT
+    "$tool" -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
+    while "$tool" -D OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$FAILSAFE_CHAIN" 2>/dev/null; do
+      :
     done
   else
-    for subnet in fc00::/7 fe80::/10; do
-      if ! "$tool" -C "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT 2>/dev/null; then
-        valid=0
-      fi
+    first_rule="$("$tool" -S OUTPUT | grep '^-A OUTPUT' | head -n 1 || true)"
+    if [[ "$first_rule" != *"-m owner --uid-owner $GATEWAY_UID -j $GATEWAY_CHAIN"* ]]; then
+      "$tool" -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
+    fi
+    while "$tool" -D OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$FAILSAFE_CHAIN" 2>/dev/null; do
+      :
     done
+  fi
+}
+
+apply_firewall() {
+  ensure_family_firewall iptables ipv4
+  ensure_family_firewall ip6tables ipv6
+}
+
+while ! ip link show "$WARP_INTERFACE" >/dev/null 2>&1; do
+  bashio::log.info "Waiting for CloudflareWARP interface before enabling the proxy."
+  sleep 5
+done
+
+apply_firewall
+bashio::log.info "Fail-closed IPv4/IPv6 egress rules installed for the unprivileged proxy UID."
+s6-setuidgid gateway python3 /app/gateway_proxy.py &
+PROXY_PID=$!
+cleanup() {
+  kill "$PROXY_PID" 2>/dev/null || true
+  wait "$PROXY_PID" 2>/dev/null || true
+}
+trap cleanup EXIT TERM INT
+
+while kill -0 "$PROXY_PID" 2>/dev/null; do
+  sleep 5
+  apply_firewall
+done
+wait "$PROXY_PID"
+) || true)"
+  if [[ "$accept_count" -ne 2 ]]; then
+    valid=0
   fi
 
   if [[ "$valid" -ne 1 ]]; then
