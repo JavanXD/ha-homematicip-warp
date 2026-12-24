@@ -7,8 +7,14 @@ if ! bashio::config.true 'accept_tos'; then
   exec sleep infinity
 fi
 
+MESH_TOKEN="$(bashio::config 'mesh_token')"
+if [[ ${#MESH_TOKEN} -lt 32 ]]; then
+  bashio::log.error "mesh_token must be a Cloudflare Mesh connector token (at least 32 characters)."
+  exit 1
+fi
+
 if [[ ! -c /dev/net/tun ]]; then
-  bashio::log.error "/dev/net/tun is unavailable. Check the add-on device mapping."
+  bashio::log.error "/dev/net/tun is unavailable. Check the app device mapping."
   exit 1
 fi
 
@@ -60,18 +66,26 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-if [[ ! -s /data/warp/reg.json ]]; then
-  bashio::log.info "Registering this WARP installation for the first time."
-  warp-cli --accept-tos registration new
+# Cloudflare Mesh uses a connector token, not interactive consumer registration.
+# Keep a sentinel in persistent app data so restarts do not create a new node.
+if [[ ! -s /data/warp/mesh-connector-registered ]]; then
+  bashio::log.info "Registering this app as a Cloudflare Mesh connector."
+  if ! warp-cli --accept-tos connector new "$MESH_TOKEN"; then
+    bashio::log.error "Cloudflare Mesh connector registration failed. Check the connector token and remove stale app registration data before retrying."
+    exit 1
+  fi
+  install -m 0600 /dev/null /data/warp/mesh-connector-registered
 fi
 
-warp-cli --accept-tos mode warp+doh
-warp-cli --accept-tos connect
+if ! warp-cli --accept-tos connect; then
+  bashio::log.error "Cloudflare WARP connect command failed."
+  exit 1
+fi
 
 bashio::log.info "Waiting for the WARP tunnel to connect..."
 connected=0
 for _ in $(seq 1 60); do
-  if warp-cli --accept-tos status 2>/dev/null | grep -q "Connected"; then
+  if warp-cli --accept-tos status 2>/dev/null | grep -Eq 'Status update: Connected'; then
     connected=1
     break
   fi
@@ -79,11 +93,11 @@ for _ in $(seq 1 60); do
 done
 
 if [[ "$connected" -ne 1 ]]; then
-  bashio::log.error "WARP did not reach Connected state. Check the add-on logs and network access."
+  bashio::log.error "WARP did not reach Connected state. Check the Mesh token, account policy, and network access."
   exit 1
 fi
 
-bashio::log.info "WARP tunnel connected inside the isolated add-on network namespace."
+bashio::log.info "Cloudflare Mesh connector connected inside the isolated app network namespace."
 bashio::log.info "The dedicated proxy service enforces fail-closed IPv4/IPv6 egress rules for proxy traffic."
 
 wait -n "$WARP_PID" "$DBUS_PID"
