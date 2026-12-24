@@ -11,7 +11,7 @@ This file is the source of truth for project progress. Completed items are struc
 - [x] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. **Review:** CI passed on Python 3.14. Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation.
 - [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices.
 - [x] Pin sync to stable Home Assistant Core 2026.12.3 and record the exact upstream commit. **Review:** Confirmed against the official stable channel manifest; Raspberry Pi 5 64-bit and default stable both report 2026.12.3.
-- [ ] Add CI for formatting, linting, typing, unit tests, and Home Assistant integration validation.
+- [x] Add CI for linting, unit tests, and Home Assistant integration validation. **Review:** Added hassfest, Ruff (including security rules), yamllint, actionlint, ShellCheck, Hadolint and the Home Assistant App linter. Formatting and typing checks remain separate follow-up work.
 
 ## 1. Current Home Assistant Apps presentation
 
@@ -181,7 +181,7 @@ This file is the source of truth for project progress. Completed items are struc
 
 - [x] Add Dependabot for GitHub Actions, Docker base images and pinned Python CI requirements. **Review:** Weekly schedules, seven-day version-update cooldown and capped PR volume. Security updates are not delayed by Dependabot cooldown.
 - [x] Pin every third-party GitHub Action used by CI to a full commit SHA and enable bot-managed refreshes. **Review:** checkout, setup-python, Docker build actions, CodeQL and Dependabot metadata action are pinned to immutable commit SHAs.
-- [x] Add workflow security analysis with zizmor in pedantic mode and Python dependency vulnerability auditing with pip-audit. **Review:** New scheduled and PR-triggered workflow. CI-only Home Assistant transitive dependency advisories are narrowly allowlisted and documented in docs/security-exceptions.md; new findings still fail the audit.
+- [x] Add workflow security analysis with zizmor in pedantic mode and Python dependency vulnerability auditing with pip-audit. **Review:** New scheduled and PR-triggered workflow. CI, app and lint tool requirements are audited. CI-only Home Assistant transitive dependency advisories are narrowly allowlisted and documented in docs/security-exceptions.md; new findings still fail the audit.
 - [x] Add weekly CodeQL analysis for Python and PR/push scanning.
 - [x] Add Dependabot auto-merge for GitHub Actions patch/minor updates only, after CI reports success. **Review:** Uses pull_request_target without checking out or executing PR code; does not auto-merge Home Assistant, homematicip, Docker, major or arbitrary code changes.
 - [x] Ensure merged dependency PR branches are deleted automatically. **Review:** gh pr merge --delete-branch plus repository-level delete_branch_on_merge already enabled.
@@ -203,3 +203,14 @@ This file is the source of truth for project progress. Completed items are struc
 - Repository metadata was independently rechecked: description populated, Wiki and Projects disabled, delete-branch-on-merge enabled.
 - No repository rulesets were returned. The legacy branch-protection endpoint is not readable by the connected GitHub integration, so any required-review rule could not be verified. The auto-merge workflow does not bypass such a rule.
 - Remaining security gates: enable Dependabot security alerts/security updates; confirm branch protection and required status checks; complete HAOS runtime, AppArmor and packet-capture leak tests.
+
+
+### 2026-12-24: Home Assistant-native validation and linting
+
+- [x] Add Home Assistant hassfest validation for the custom integration on every push and pull request. **Review:** Uses the Home Assistant-maintained action pinned to a full commit SHA.
+- [x] Add the official Home Assistant App linter and Hadolint for the gateway Dockerfile. **Review:** Both actions are pinned to immutable commit SHAs.
+- [x] Add ShellCheck for all three S6 service entrypoints. **Review:** Kept bash -n checks as well; ShellCheck adds static shell analysis.
+- [x] Add Ruff with security lint rules, yamllint and actionlint. **Review:** Tool versions are pinned in requirements-lint.txt; actionlint is installed at an exact version.
+- [x] Include lint tooling in pip-audit and Dependabot coverage.
+- [ ] Evaluate formatting and type checking after the first lint run. Do not introduce broad formatting churn into the mirrored upstream integration.
+- [ ] Evaluate HACS Marketplace eligibility separately. The repository combines a custom integration with a Home Assistant OS App; current Marketplace guidance says repositories containing Home Assistant OS Apps are not accepted as Marketplace entries. Keep custom-repository support distinct from Marketplace submission.
