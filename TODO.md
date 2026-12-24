@@ -307,10 +307,15 @@ Out of scope until the first usable alpha: multiple egress profiles, alternate W
 - [x] Evaluate HACS/Marketplace eligibility separately. **Review:** Home Assistant 2026.11+ Marketplace refuses repositories containing Home Assistant OS Apps; this combined repository cannot be added as an integration custom repository or catalog entry. Updated README to remove the misleading HACS badge and explain the limitation. Sources: https://www.home-assistant.io/integrations/marketplace and https://contributors.home-assistant.io/marketplace/reference/repository-structure/.
 - [ ] If Marketplace integration distribution is required, split `custom_components/homematicip_cloud_warp` into a dedicated public integration repository with its own `hacs.json`, README, releases and CI. Keep this repository as the App repository; do not try to make one repository serve both Marketplace types.
 
+### 2026-12-24: Marketplace validator, staged test guide and final candidate CI
+
+- Updated `docs/HAOS-STAGED-TEST.md` so it no longer tells Home Assistant 2026.11+ users to install the integration through HACS from this App-containing repository. The procedure now stops before integration setup until a dedicated integration-only repository exists.
+- Final candidate commit `19eb2da204bc126e1500814562d22407691787ba` passed CI, security analysis, CodeQL, App validation and both architecture image builds. The integration CI ran 33 tests (31 passed, 2 expected skips against the released library); the fork compatibility job passed all 33 with no skips.
+
 ### 2026-12-24: Marketplace validator and final candidate CI
 
 - The first Marketplace documentation change correctly removed the HACS repository badge, but the App validator still required it and failed with `Missing HACS repository badge.` Updated the validator to reject the obsolete badge and require the explicit Home Assistant 2026.11+ Marketplace limitation; added a regression test for the README contract.
-- Final candidate commit `d5bda40a116a9fda156cbcfc9fe2c11384b8c9e7` passed hassfest, Ruff, YAML/action validation, compile checks, all 32 unit tests, all 32 fork-compatibility tests, Zizmor, pip-audit, CodeQL, App metadata validation, and both linux/amd64 and linux/arm64 image builds. This is CI validation only, not a live HAOS install.
+- Final candidate commit `19eb2da204bc126e1500814562d22407691787ba` passed hassfest, Ruff, YAML/action validation, compile checks, all 32 unit tests, all 32 fork-compatibility tests, Zizmor, pip-audit, CodeQL, App metadata validation, and both linux/amd64 and linux/arm64 image builds. This is CI validation only, not a live HAOS install.
 
 ### 2026-12-24: Proxy authority parsing and third-party notices
 
