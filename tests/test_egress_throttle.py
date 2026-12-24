@@ -369,7 +369,8 @@ class WarpWebsocketThrottleTests(IsolatedAsyncioTestCase):
 
 class RegistrationCleanupTests(IsolatedAsyncioTestCase):
     async def test_proxy_client_is_closed_when_registration_fails(self):
-        client = AsyncMock()
+        client = MagicMock()
+        client.aclose = AsyncMock()
         auth = object.__new__(HomematicipAuth)
         auth._httpx_client = client
         auth._owns_httpx_client = True
@@ -377,9 +378,12 @@ class RegistrationCleanupTests(IsolatedAsyncioTestCase):
         auth.auth.request_auth_token = AsyncMock(
             side_effect=HmipConnectionError("registration request failed")
         )
+        close_spy = AsyncMock(wraps=auth.async_close)
+        auth.async_close = close_spy
 
         self.assertFalse(await auth.async_register())
 
+        close_spy.assert_awaited_once()
         client.aclose.assert_awaited_once()
         self.assertIsNone(auth._httpx_client)
         self.assertFalse(auth._owns_httpx_client)
