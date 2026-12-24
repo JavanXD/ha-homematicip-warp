@@ -128,5 +128,5 @@ jobs:
         run: |
           python -c "import inspect; from homematicip.connection.connection_context import ConnectionContextBuilder; from homematicip.connection.throttling import get_throttle_coordinator; assert 'egress_id' in inspect.signature(ConnectionContextBuilder.build_context_async).parameters; assert callable(get_throttle_coordinator)"
 
-      - name: Run egress integration tests against the fork
-        run: python -m unittest discover -s tests -p test_egress_throttle.py -v
+      - name: Run full integration test suite against the fork
+        run: python -m unittest discover -s tests -v
