@@ -1,6 +1,6 @@
 # Homematic IP Cloud over Cloudflare WARP
 
-![Homematic IP WARP Gateway](apps/warp_gateway/logo.png)
+![Homematic IP WARP Gateway](apps/warp_gateway/logo.svg)
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJavanXD%2Fha-homematicip-warp)
 [![Open Home Assistant Apps](https://my.home-assistant.io/badges/supervisor_apps.svg)](https://my.home-assistant.io/redirect/supervisor_apps/)
@@ -9,7 +9,7 @@
 [![App build](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml/badge.svg)](https://github.com/JavanXD/ha-homematicip-warp/actions/workflows/app-ci.yml)
 [![Open HACS repository](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JavanXD&repository=ha-homematicip-warp&category=integration)
 
-An experimental Home Assistant project that routes only this Homematic IP integration through an isolated Cloudflare WARP tunnel. All unrelated Home Assistant traffic remains on the normal network path.
+An experimental Home Assistant integration and isolated Cloudflare WARP gateway that route only Homematic IP Cloud traffic through WARP. All unrelated Home Assistant traffic remains on the normal network path.
 
 > [!WARNING]
 > **Experimental. Do not use in production yet.** The authenticated CONNECT proxy, fail-closed firewall, management API, integration transport adapter, WARP switch, timer and diagnostic entities are implemented. Multi-architecture image builds pass, but HAOS runtime, kill-switch leak testing and end-to-end Homematic validation are still outstanding.
