@@ -71,6 +71,10 @@ The version pin is checked against the official [Home Assistant stable version m
 
 Only the Homematic IP integration uses the proxy. Its HTTPX client and WebSocket session are per config entry. The app proxy accepts authenticated CONNECT requests only for Homematic Cloud domains and Cloudflare's egress trace endpoint. Its dedicated unprivileged process is restricted by IPv4/IPv6 firewall rules to the CloudflareWARP interface for public traffic. The app's host port mappings are disabled. The firewall and WARP interface behaviour still require live HAOS leak testing.
 
+## Staged HAOS validation
+
+Follow the [staged installation, upgrade and rollback guide](docs/HAOS-STAGED-TEST.md) when testing on a non-production HAOS host. It includes a direct-mode baseline, short-duration proxy activation, and a rollback path.
+
 ## Development status
 
 See [TODO.md](TODO.md) for completed work, open tasks, and review notes. See [gateway documentation](apps/warp_gateway/DOCS.md), [proxy transport design](docs/architecture/ADR-0002-integration-transport.md), and [proxy switch design](docs/architecture/ADR-0003-proxy-mode-switch.md) for implementation details.
