@@ -21,6 +21,9 @@ devices:
   - /dev/net/tun
 options:
   accept_tos: false
+  mesh_token: ""
+  api_token: ""
 schema:
   accept_tos: bool
+  mesh_token: password
   api_token: password
