@@ -45,6 +45,25 @@ class ApplyPatchesTests(unittest.TestCase):
         )
         return destination
 
+
+    def test_project_manifest_overlay_uses_hassfest_key_order(self) -> None:
+        import json
+
+        manifest_path = (
+            Path(__file__).resolve().parents[1]
+            / "patches"
+            / "homeassistant-integration"
+            / "files"
+            / "manifest.json"
+        )
+        manifest = json.loads(
+            manifest_path.read_text(encoding="utf-8"),
+            object_pairs_hook=list,
+        )
+        keys = [key for key, _ in manifest]
+        self.assertEqual(keys[:2], ["domain", "name"])
+        self.assertEqual(keys[2:], sorted(keys[2:]))
+
     def test_pinned_source_overlay_is_copied(self) -> None:
         destination = self._create_source_overlay()
         applied = apply_patches(self.root, self.patch_dir)
