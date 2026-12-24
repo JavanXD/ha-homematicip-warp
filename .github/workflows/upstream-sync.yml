@@ -15,6 +15,7 @@ on:
 
 permissions: {}
 
+# New Core releases are detected but not mirrored until the project overlays are reviewed.
 concurrency:
   group: upstream-sync
   cancel-in-progress: false
