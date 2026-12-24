@@ -5,6 +5,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: publish-integration
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: Publish Marketplace integration snapshot
