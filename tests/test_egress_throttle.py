@@ -61,6 +61,45 @@ class EgressContextTests(IsolatedAsyncioTestCase):
         self.assertIsInstance(result, WarpProxyConnectionContext)
         self.assertEqual(result.egress_id, captured["egress_id"])
 
+    async def test_direct_context_uses_default_coordinator(self):
+        captured = {}
+        context = ConnectionContext(accesspoint_id="access-point")
+
+        async def fake_build_context_async(
+            *,
+            accesspoint_id,
+            auth_token,
+            ssl_ctx,
+            httpx_client_session,
+            egress_id=None,
+        ):
+            captured["egress_id"] = egress_id
+            return context
+
+        builder = MagicMock()
+        builder.build_context_async = fake_build_context_async
+        with (
+            patch(
+                "custom_components.homematicip_cloud_warp.hap.ConnectionContextBuilder",
+                builder,
+            ),
+            patch(
+                "custom_components.homematicip_cloud_warp.hap.homeassistant.util.ssl.get_default_context",
+                return_value=None,
+            ),
+        ):
+            result = await build_context_async(
+                MagicMock(),
+                "access-point",
+                "auth-token",
+                MagicMock(),
+                False,
+                "ignored-warp-egress",
+            )
+
+        self.assertIs(result, context)
+        self.assertIsNone(captured["egress_id"])
+
     async def test_warp_context_remains_compatible_with_old_library_api(self):
         context = ConnectionContext(accesspoint_id="access-point")
 
