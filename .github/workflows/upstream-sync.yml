@@ -110,6 +110,7 @@ jobs:
         id: changes
         env:
           GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -123,7 +124,7 @@ jobs:
           if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" >/dev/null 2>&1; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "An upstream candidate branch already exists. Review or remove it before another candidate is generated."
-            echo "Existing candidate: https://github.com/${{ github.repository }}/tree/$BRANCH" >> "$GITHUB_STEP_SUMMARY"
+            echo "Existing candidate: https://github.com/$REPOSITORY/tree/$BRANCH" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git commit -m "chore: sync Homematic IP integration from Home Assistant Core"
