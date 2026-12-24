@@ -91,11 +91,13 @@ async def build_context_async(
     """Build the connection context using the selected transport."""
     ssl_ctx = homeassistant.util.ssl.get_default_context()
     client_session = client_session or get_async_client(hass)
-    selected_egress_id = (
-        egress_id or f"{WARP_EGRESS_ID_PREFIX}:default"
-        if proxy_context
-        else None
-    )
+    selected_egress_id = egress_id
+    if proxy_context:
+        selected_egress_id = (
+            selected_egress_id or f"{WARP_EGRESS_ID_PREFIX}:default"
+        )
+    else:
+        selected_egress_id = None
     builder = ConnectionContextBuilder.build_context_async
     builder_kwargs = {
         "accesspoint_id": hapid,
