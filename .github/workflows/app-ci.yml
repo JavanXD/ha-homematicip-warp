@@ -26,6 +26,7 @@ concurrency:
 jobs:
   checks:
     name: Validate app
+    timeout-minutes: 20
     permissions:
       contents: read
     runs-on: ubuntu-latest
