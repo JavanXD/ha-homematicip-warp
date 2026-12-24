@@ -410,3 +410,5 @@ class GatewayHostValidationTests(unittest.TestCase):
         ):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate_gateway_host(value)
+if __name__ == "__main__":
+    unittest.main()
