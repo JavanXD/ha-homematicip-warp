@@ -42,7 +42,12 @@ This repository combines a Home Assistant OS App and a custom integration. On Ho
 
 **Do not try to add this combined repository as a Marketplace integration.** The gateway App can be installed from the App repository, but the integration needs a separate integration-only repository before this staged procedure can continue. That split has not been completed, so the end-to-end HAOS test is not currently ready to run.
 
-Once the dedicated integration repository exists and has passed its release gates, continue with the following direct-mode checks:
+After the dedicated integration repository exists and has passed its release gates, perform these direct-mode checks:
+
+1. Install the integration from the dedicated repository using Home Assistant Marketplace.
+2. Add or reload the Homematic IP Cloud integration.
+3. Keep **Use WARP proxy** Off. Existing config entries should remain direct by default.
+4. In the integration options, configure the gateway host as:
 
    ```text
    d8576d56-homematicip-warp-gateway
