@@ -79,6 +79,15 @@ class ApplyPatchesTests(unittest.TestCase):
         ci_requirements = (root / "requirements-ci.txt").read_text(encoding="utf-8")
         self.assertIn("homematicip==2.23.1", ci_requirements.splitlines())
 
+    def test_repository_readme_documents_marketplace_app_limitation(self) -> None:
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("Home Assistant 2026.11", readme)
+        self.assertIn("Marketplace", readme)
+        self.assertIn("refuses repositories that contain Home Assistant OS Apps", readme)
+        self.assertNotIn("hacs_repository.svg", readme)
+
     def test_pinned_source_overlay_is_copied(self) -> None:
         destination = self._create_source_overlay()
         applied = apply_patches(self.root, self.patch_dir)
