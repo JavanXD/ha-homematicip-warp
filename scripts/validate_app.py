@@ -34,9 +34,12 @@ def main() -> int:
         raise SystemExit("Gateway services must remain unpublished on the host.")
     if config.get("watchdog") != "tcp://[HOST]:8765":
         raise SystemExit("The watchdog must target the internal management API port.")
-    if config.get("schema", {}).get("api_token") != "password":
+    schema = config.get("schema", {})
+    if schema.get("api_token") != "password":
         raise SystemExit("A required password-style API token must be configured.")
-    if config.get("schema", {}).get("accept_tos") != "bool":
+    if schema.get("mesh_token") != "password":
+        raise SystemExit("A required Cloudflare Mesh connector token must be configured.")
+    if schema.get("accept_tos") != "bool":
         raise SystemExit("Explicit Cloudflare terms acceptance must be a boolean option.")
     if "NET_ADMIN" not in config.get("privileged", []):
         raise SystemExit("NET_ADMIN must be explicitly declared.")
@@ -70,6 +73,14 @@ def main() -> int:
     for label in ('io.hass.version=', 'io.hass.type="app"', 'io.hass.arch='):
         if label not in dockerfile:
             raise SystemExit(f"Missing Home Assistant image label: {label}")
+
+    startup = (
+        APP / "rootfs" / "etc" / "s6-overlay" / "s6-rc.d" / "warp-gateway" / "run"
+    ).read_text(encoding="utf-8")
+    if "connector new" not in startup or "registration new" in startup:
+        raise SystemExit("The App must use non-interactive Cloudflare Mesh connector enrollment.")
+    if "mesh-connector-registered" not in startup:
+        raise SystemExit("Mesh connector registration must persist across app restarts.")
 
     repository = yaml.safe_load((ROOT / "repository.yaml").read_text(encoding="utf-8"))
     if repository.get("url") != "https://github.com/JavanXD/ha-homematicip-warp":
