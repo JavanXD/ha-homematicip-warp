@@ -415,6 +415,37 @@ class TransportCleanupTests(IsolatedAsyncioTestCase):
         coordinator.async_shutdown.assert_awaited_once()
 
 
+
+    async def test_reset_releases_transport_when_websocket_shutdown_fails(self):
+        hap = object.__new__(HomematicipHAP)
+        hap._ws_close_requested = False
+        hap._proxy_timer_unsub = None
+        hap._get_state_task = None
+        hap.hass = MagicMock()
+        hap.hass.config_entries.async_unload_platforms = AsyncMock()
+        hap.config_entry = MagicMock()
+        hap.home = MagicMock()
+        hap.home.disable_events_async = AsyncMock(
+            side_effect=RuntimeError("websocket shutdown failed")
+        )
+        client = MagicMock()
+        client.aclose = AsyncMock()
+        coordinator = MagicMock()
+        coordinator.async_shutdown = AsyncMock()
+        hap._httpx_client = client
+        hap._owns_httpx_client = True
+        hap.warp_coordinator = coordinator
+        hap.hmip_device_by_entity_id = {"stale": object()}
+
+        with self.assertRaisesRegex(RuntimeError, "websocket shutdown failed"):
+            await hap.async_reset()
+
+        hap.hass.config_entries.async_unload_platforms.assert_awaited_once()
+        client.aclose.assert_awaited_once()
+        coordinator.async_shutdown.assert_awaited_once()
+        self.assertEqual(hap.hmip_device_by_entity_id, {})
+        self.assertIsNone(hap.warp_coordinator)
+
     async def test_shutdown_stops_poller_even_if_client_close_fails(self):
         hap = object.__new__(HomematicipHAP)
         client = MagicMock()
