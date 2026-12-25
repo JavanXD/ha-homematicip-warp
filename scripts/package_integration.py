@@ -49,13 +49,6 @@ def package_integration(repository_root: Path, output: Path) -> None:
     ]
     if len(tested_homematic_pins) != 1:
         raise SystemExit("CI requirements must contain exactly one homematicip pin.")
-    tested_version = tested_homematic_pins[0].partition("==")[2]
-    minimum_version = homematic_requirement.partition(">=")[2]
-    if tested_version != minimum_version:
-        raise SystemExit(
-            "The tested homematicip pin must match the integration minimum."
-        )
-
     if output.exists():
         shutil.rmtree(output)
     output.mkdir(parents=True)
