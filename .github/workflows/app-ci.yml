@@ -7,6 +7,7 @@ on:
       - "tests/test_gateway_proxy.py"
       - "tests/test_gateway_api.py"
       - "tests/test_gateway_dns.py"
+      - "tests/test_gateway_smoke.py"
       - "scripts/validate_app.py"
       - ".github/workflows/app-ci.yml"
   pull_request:
@@ -15,6 +16,7 @@ on:
       - "tests/test_gateway_proxy.py"
       - "tests/test_gateway_api.py"
       - "tests/test_gateway_dns.py"
+      - "tests/test_gateway_smoke.py"
       - "scripts/validate_app.py"
       - ".github/workflows/app-ci.yml"
   workflow_dispatch:
@@ -105,7 +107,5 @@ jobs:
           build-args: |
             BUILD_VERSION=0.2.0-alpha2
             BUILD_ARCH=${{ matrix.ha_arch }}
-          # Reuse unchanged layers (apt + cloudflare-mesh install under QEMU is
-          # the slow part of the arm64 build). Separate scope per architecture.
           cache-from: type=gha,scope=app-${{ matrix.ha_arch }}
           cache-to: type=gha,mode=max,scope=app-${{ matrix.ha_arch }}
