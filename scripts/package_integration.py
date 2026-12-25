@@ -28,6 +28,33 @@ def package_integration(repository_root: Path, output: Path) -> None:
     manifest = json.loads(manifest_source.read_text(encoding="utf-8"))
     if manifest.get("domain") != DOMAIN:
         raise SystemExit("Unexpected integration domain.")
+    homematic_requirement = next(
+        (
+            requirement
+            for requirement in manifest.get("requirements", [])
+            if requirement.startswith("homematicip>=")
+        ),
+        None,
+    )
+    if homematic_requirement is None:
+        raise SystemExit("Integration manifest has no supported homematicip minimum.")
+    requirements_source = repository_root / "requirements-ci.txt"
+    if not requirements_source.is_file():
+        raise SystemExit("Missing requirements-ci.txt.")
+    requirements_ci = requirements_source.read_text(encoding="utf-8")
+    tested_homematic_pins = [
+        line
+        for line in requirements_ci.splitlines()
+        if line.startswith("homematicip==")
+    ]
+    if len(tested_homematic_pins) != 1:
+        raise SystemExit("CI requirements must contain exactly one homematicip pin.")
+    tested_version = tested_homematic_pins[0].partition("==")[2]
+    minimum_version = homematic_requirement.partition(">=")[2]
+    if tested_version != minimum_version:
+        raise SystemExit(
+            "The tested homematicip pin must match the integration minimum."
+        )
 
     if output.exists():
         shutil.rmtree(output)
@@ -82,9 +109,7 @@ def package_integration(repository_root: Path, output: Path) -> None:
     )
 
     (output / "requirements-ci.txt").write_text(
-        "homeassistant==2026.12.3\n"
-        "homematicip==2.23.1\n"
-        "PyYAML==6.0.3\n",
+        requirements_ci,
         encoding="utf-8",
     )
 
@@ -126,7 +151,7 @@ token. Only the local API token is entered into this integration. See the
 
 - Home Assistant Core 2026.12.3 or newer.
 - The integration declares the Home Assistant-managed dependency
-  homematicip>=2.23.1.
+  {homematic_requirement}.
 - The gateway App is maintained in the separate source repository.
 
 ## Security
