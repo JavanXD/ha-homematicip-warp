@@ -21,3 +21,7 @@ See [full documentation](DOCS.md), [changelog](CHANGELOG.md), [project roadmap](
 ## Network exposure
 
 The gateway does not publish host ports. Its authenticated CONNECT proxy and management API are intended to be reachable only from the Home Assistant app network. Before starting the proxy, a DNS guard verifies that every configured resolver is a Cloudflare WARP local DNS endpoint. A Docker, router, public or otherwise unexpected resolver keeps the proxy stopped. Do not add host port mappings or expose either service to the LAN or internet.
+
+## Runtime verification
+
+A repeatable HAOS smoke test is available at [scripts/haos_smoke_test.py](scripts/haos_smoke_test.py). Run it from Home Assistant Core or another container on the app network after startup. It checks the authenticated management status and makes an independent HTTPS CONNECT request that must report `warp=on`. See [runtime test instructions](DOCS.md#haos-runtime-smoke-test). This does not replace firewall, DNS failover, IPv6, WebSocket, or full integration testing.
