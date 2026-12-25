@@ -2,6 +2,13 @@
 
 All notable changes to this app are documented here.
 
+## 0.2.0-alpha2
+
+- Require a Cloudflare Mesh connector token and use non-interactive connector enrollment.
+- Persist Mesh enrollment state across app restarts.
+- Pin Cloudflare Mesh to stable release 2026.9.3927.0.
+- Correct the app configuration and setup documentation.
+
 ## 0.2.0-alpha1
 
 - Switch to Cloudflare's headless cloudflare-mesh package.

@@ -1,0 +1,69 @@
+name: Publish integration-only repository
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-integration
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish Marketplace integration snapshot
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Build integration-only repository
+        run: python scripts/package_integration.py --output /tmp/homematicip-cloud-warp
+
+      - name: Publish to the dedicated repository
+        env:
+          INTEGRATION_REPO_TOKEN: ${{ secrets.INTEGRATION_REPO_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "$INTEGRATION_REPO_TOKEN" ]]; then
+            echo "::error::Create JavanXD/homematicip-cloud-warp and add a fine-grained PAT as the INTEGRATION_REPO_TOKEN secret. The token needs Contents: Read and write on that repository."
+            exit 1
+          fi
+
+          TARGET_REPOSITORY="JavanXD/homematicip-cloud-warp"
+          TARGET_URL="https://github.com/$TARGET_REPOSITORY.git"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$INTEGRATION_REPO_TOKEN" | base64 -w0)"
+
+          if git -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" \
+            ls-remote --exit-code --heads "$TARGET_URL" main >/dev/null 2>&1; then
+            git -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" \
+              clone --branch main "$TARGET_URL" /tmp/published-integration
+          else
+            mkdir -p /tmp/published-integration
+            git -C /tmp/published-integration init --initial-branch=main
+            git -C /tmp/published-integration remote add origin "$TARGET_URL"
+          fi
+
+          rsync -a --delete --exclude='.git' \
+            /tmp/homematicip-cloud-warp/ /tmp/published-integration/
+
+          git -C /tmp/published-integration config user.name "github-actions[bot]"
+          git -C /tmp/published-integration config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C /tmp/published-integration add --all
+          if git -C /tmp/published-integration diff --cached --quiet; then
+            echo "Integration repository is already up to date."
+            exit 0
+          fi
+          git -C /tmp/published-integration commit -m "chore: publish integration snapshot"
+          git -C /tmp/published-integration \
+            -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" \
+            push origin HEAD:main

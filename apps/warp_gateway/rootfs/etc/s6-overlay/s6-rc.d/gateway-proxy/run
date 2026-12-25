@@ -1,4 +1,5 @@
 #!/command/with-contenv bashio
+# shellcheck shell=bash
 set -Eeuo pipefail
 
 WARP_INTERFACE="CloudflareWARP"
@@ -18,10 +19,11 @@ chmod 0640 /run/gateway/api_token
 
 ensure_family_firewall() {
   local tool="$1"
-  local family="$2"
-  local rules
   local valid=1
   local first_rule
+  local rule
+  local rule_count
+  local -a rule_args
 
   "$tool" -N "$FAILSAFE_CHAIN" 2>/dev/null || true
   if ! "$tool" -C "$FAILSAFE_CHAIN" -j REJECT 2>/dev/null; then
@@ -38,23 +40,17 @@ ensure_family_firewall() {
     "-j REJECT"
   )
   for rule in "${required_rules[@]}"; do
-    if ! "$tool" -C "$GATEWAY_CHAIN" $rule 2>/dev/null; then
+    read -r -a rule_args <<< "$rule"
+    if ! "$tool" -C "$GATEWAY_CHAIN" "${rule_args[@]}" 2>/dev/null; then
       valid=0
     fi
   done
 
-  if [[ "$family" == "ipv4" ]]; then
-    for subnet in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
-      if ! "$tool" -C "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT 2>/dev/null; then
-        valid=0
-      fi
-    done
-  else
-    for subnet in fc00::/7 fe80::/10; do
-      if ! "$tool" -C "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT 2>/dev/null; then
-        valid=0
-      fi
-    done
+  # Require exactly the five expected rules. Checking only ACCEPT rules would
+  # miss an injected RETURN or jump to another chain before the final REJECT.
+  rule_count="$("$tool" -S "$GATEWAY_CHAIN" | grep -c '^-A ' || true)"
+  if [[ "$rule_count" -ne 5 ]]; then
+    valid=0
   fi
 
   if [[ "$valid" -ne 1 ]]; then
@@ -66,14 +62,6 @@ ensure_family_firewall() {
     "$tool" -A "$GATEWAY_CHAIN" -o "$WARP_INTERFACE" -j ACCEPT
     "$tool" -A "$GATEWAY_CHAIN" -p udp --dport 53 -j REJECT
     "$tool" -A "$GATEWAY_CHAIN" -p tcp --dport 53 -j REJECT
-    if [[ "$family" == "ipv4" ]]; then
-      for subnet in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
-        "$tool" -A "$GATEWAY_CHAIN" -d "$subnet" -j ACCEPT
-      done
-    else
-      "$tool" -A "$GATEWAY_CHAIN" -d fc00::/7 -j ACCEPT
-      "$tool" -A "$GATEWAY_CHAIN" -d fe80::/10 -j ACCEPT
-    fi
     "$tool" -A "$GATEWAY_CHAIN" -j REJECT
     "$tool" -I OUTPUT 1 -m owner --uid-owner "$GATEWAY_UID" -j "$GATEWAY_CHAIN"
     while "$tool" -D OUTPUT -m owner --uid-owner "$GATEWAY_UID" -j "$FAILSAFE_CHAIN" 2>/dev/null; do
@@ -91,14 +79,28 @@ ensure_family_firewall() {
 }
 
 apply_firewall() {
-  ensure_family_firewall iptables ipv4
-  ensure_family_firewall ip6tables ipv6
+  ensure_family_firewall iptables
+  ensure_family_firewall ip6tables
 }
 
 while ! ip link show "$WARP_INTERFACE" >/dev/null 2>&1; do
   bashio::log.info "Waiting for CloudflareWARP interface before enabling the proxy."
   sleep 5
 done
+
+dns_ready=0
+bashio::log.info "Waiting for Cloudflare WARP local DNS resolver configuration."
+for _ in $(seq 1 30); do
+  if python3 /app/dns_guard.py; then
+    dns_ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$dns_ready" -ne 1 ]]; then
+  bashio::log.error "WARP DNS resolvers are unavailable or a non-WARP DNS fallback is configured. The proxy will remain stopped."
+  exit 1
+fi
 
 apply_firewall
 bashio::log.info "Fail-closed IPv4/IPv6 egress rules installed for the unprivileged proxy UID."

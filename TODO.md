@@ -2,191 +2,63 @@
 
 This file is the source of truth for project progress. Completed items are struck through and include a review note. Do not mark an item complete until its acceptance criteria have been checked.
 
-## 0. Repository hygiene and upstream mirror
+## North-star objective: installable and verifiably safe HAOS release
 
-- [x] Create public monorepo and document the intended traffic-isolation architecture.
-- [ ] Set GitHub repository metadata: description `Home Assistant integration and isolated Cloudflare WARP gateway for routing Homematic IP Cloud traffic through WARP`; disable Wiki and Projects. **Review:** Live repository metadata still shows a null description, `has_wiki=true`, and `has_projects=true`. The connected GitHub toolset has no repository-settings write action, so this remains an owner-side Settings → General task.
-- [x] Bootstrap a mirror of the Home Assistant Homematic IP Cloud integration.
-- [x] Make upstream sync concurrency-safe: scheduled/manual runs are serialized and rebase before pushing. **Review:** automatic push-triggered sync was removed after the initial race. The separate CI workflow handles pushes. Project-owned proxy patches still require the overlay mechanism below.
-- [x] Add automated tests for the sync script, domain rewrite, manifest validation, and upstream layout drift. **Review:** CI passed on Python 3.14. Tests cover domain rewrite, invalid/missing upstream files, exact constant layout, overlay application, and JSON validation.
-- [ ] Add license attribution for the Homematic IP Python dependency and preserve upstream file notices.
-- [x] Pin sync to stable Home Assistant Core 2026.12.3 and record the exact upstream commit. **Review:** Confirmed against the official stable channel manifest; Raspberry Pi 5 64-bit and default stable both report 2026.12.3.
-- [ ] Add CI for formatting, linting, typing, unit tests, and Home Assistant integration validation.
+**Goal:** Deliver a repeatably installable Home Assistant OS App plus a separately distributable integration that routes only Homematic IP Cloud traffic through an isolated Cloudflare Mesh/WARP tunnel, fails closed when the proxy path is unhealthy, survives normal restarts/upgrades, and can be rolled back without losing direct-mode access.
 
-## 1. Current Home Assistant Apps presentation
+**Current release state: NOT READY FOR USER INSTALLATION.** CI and image builds are not substitutes for HAOS runtime, app-network, end-to-end Homematic REST/WebSocket, or packet-capture leak validation. The combined repository also cannot be installed as a Marketplace integration on Home Assistant 2026.11+, so a separate integration repository remains a distribution blocker.
 
-- [x] Migrate the WARP container from the legacy addons folder to apps/warp_gateway.
-- [x] Add app-level README.md, DOCS.md, and CHANGELOG.md.
-- [x] Add the required root repository.yaml with repository name, URL and maintainer.
-- [x] Add the official My Home Assistant repository-add badge to the root README.
-- [x] Add the direct My Home Assistant app-page badge using the verified Supervisor repository ID.
-- [x] Add a HACS custom-repository button to the root README.
-- [x] Pin app minimum Core version to 2026.12.3, the latest stable Core verified on 2026-12-23.
-- [x] Add official-format 128×128 PNG app icon. **Review:** PNG asset committed and app validator checks its presence.
-- [x] Add official-format 250×100 PNG app logo. **Review:** PNG asset committed and app validator checks its presence. A refreshed scalable SVG brand mark is used by the repository README, and the Home Assistant app-store PNG assets have also been regenerated at the required 128×128 icon and 250×100 logo dimensions.
-- [x] Add English and German translations for the app configuration option.
-- [ ] Review AppArmor profile and security rating on a real HAOS host.
-- [ ] Validate the app manifest against the current Supervisor schema and test install on HAOS.
-- [ ] Publish a multi-architecture GHCR image and release workflow after runtime validation.
+## P0: Make both components installable and functional
 
-## 2. Architecture and threat model
+- [x] Replace interactive WARP registration with Cloudflare Mesh connector enrollment. The app now requires a Mesh node connector token and persists enrollment across restarts. Source: Cloudflare's current headless Mesh deployment guide.
+- [x] Separate the Mesh connector token from the local proxy/API token. They have different trust boundaries and must not be reused.
+- [x] Pin Cloudflare Mesh to stable Linux client 2026.9.3927.0. Verify package availability in both amd64 and arm64 image builds.
+- [x] Add a deterministic integration-only repository packager and a manual publisher workflow. The snapshot contains only custom_components/homematicip_cloud_warp, HACS metadata, documentation, license notices, focused tests and CI. It explicitly excludes the Home Assistant App.
+- [ ] Create the empty public repository JavanXD/homematicip-cloud-warp and add a fine-grained PAT as the INTEGRATION_REPO_TOKEN Actions secret. The connected GitHub tool cannot create new repositories.
+- [ ] Run the publish-integration workflow, then verify the target repository passes HACS/Marketplace validation and can be installed from Home Assistant Marketplace.
+- [ ] Verify the App repository installs and the app config schema accepts Mesh token, API token and TOS acknowledgement.
+- [ ] Verify app first boot, Cloudflare Mesh connector registration, CloudflareWARP interface, authenticated proxy and management API on HAOS.
+- [ ] Verify integration direct mode, proxy mode, REST, initial lookup, registration, WebSocket, recovery lookup and reauthentication against a live HAOS host.
+- [ ] Verify WARP disconnect, proxy crash, DNS failure, IPv4/IPv6 routing and fail-closed behaviour with packet captures.
+- [ ] Only after runtime validation, publish a versioned alpha with tested Core/App/integration compatibility and rollback instructions.
 
-- [x] Specify gateway reconnect and diagnostic entity requirements.
-- [x] Review Cloudflare's official Linux package, ARM64 support, and client-mode documentation. **Review:** Cloudflare's headless client is used; local proxy mode is not used.
-- [x] Review the exact Homematic IP transport implementation, including REST, WebSocket, registration, and reconnect paths. **Review:** REST and initial/recovery lookup use the dedicated HTTPX2 client; WebSocket uses a per-entry aiohttp proxy adapter.
-- [x] Document trust boundaries, secrets, exposed ports, DNS, IPv4/IPv6, and failure modes in ADR-0004.
-- [x] Keep proxy transport per config entry. No global HTTP client mutation, environment proxy, host route, or host DNS changes.
-- [ ] Prove the proxy is reachable only from the intended Home Assistant app network on HAOS.
-- [ ] Prove fail-closed behaviour with packet captures for IPv4, IPv6, DNS, WARP disconnect and process crash.
+## P1: Source, dependency and update safety
 
-## 3. WARP Home Assistant App
+- [ ] Decide and document how the Homematic library fork is consumed. The production integration manifest intentionally retains homematicip>=2.23.1 because hassfest rejects an exact pin for a package Home Assistant manages. CI separately pins homematicip==2.23.1 for the target Core test environment.
+- [ ] Do not switch production manifest to the library fork until upstream compatibility, complete test coverage and HAOS runtime are accepted.
+- [x] Add scheduled Home Assistant Core stable-release detection, a reviewed-pin gate, deterministic sync/overlay tests and full CI validation on a dedicated candidate branch. The workflow never pushes upstream code directly to main and never auto-merges runtime changes.
+- [ ] Add a parallel scheduled upstream check for the Homematic library fork, generating a reviewed update PR rather than pushing untested code.
+- [x] Keep CI fork-compatibility testing pinned to an immutable library commit.
+- [x] Add security automation: CodeQL, pip-audit, Zizmor, actionlint, Dependabot cooldown and narrowly scoped auto-merge for tooling-only patch/minor updates after checks pass.
 
-- [x] Implement isolated Cloudflare headless client bootstrap using cloudflare-mesh.
-- [x] Implement authenticated HTTP CONNECT proxy with Homematic host/port allowlist.
-- [x] Add an unprivileged proxy UID and IPv4/IPv6 owner-based egress firewall.
-- [x] Keep host networking disabled and app host-port mappings unpublished.
-- [x] Add private API token handling and app-private WARP registration storage.
-- [x] Add authenticated GET /api/v1/status with WARP state, proxy health, egress IP, country, colo and latency.
-- [x] Add authenticated POST /api/v1/reconnect with serialized operations and five-minute cooldown.
-- [x] Verify egress after reconnect and explicitly report whether the observed IP changed.
-- [x] Build app images successfully for amd64 and aarch64 in GitHub Actions. **Review:** Image build success only; no HAOS runtime or packet-capture validation yet.
-- [ ] Install and test the app on HAOS Raspberry Pi 5.
-- [ ] Validate WARP daemon, D-Bus, CloudflareWARP interface and local WARP DNS stub on-device.
-- [x] Derive the Supervisor repository ID and set the matching internal app hostname as the integration default. **Review:** ID d8576d56 is SHA-1-derived from the canonical repository URL; actual DNS resolution remains a live HAOS test.
-- [ ] Verify app-to-app hostname resolution from Home Assistant Core.
-- [ ] Review AppArmor profile and Supervisor security rating on a real HAOS host.
-- [ ] Complete packet-capture tests proving no IPv4, IPv6 or DNS leakage when WARP is disconnected.
-- [ ] Publish a multi-architecture GHCR image and release workflow only after runtime validation.
+## P2: Integration reliability and regression coverage
 
-## 4. Homematic IP custom integration
+- [ ] Add deterministic tests for config flow, direct-mode compatibility, proxy-mode selection, reauthentication, REST, WebSocket, recovery lookup, timer persistence, unload/reload and session cleanup.
+- [ ] Add regression coverage for proxy 407/502, connect timeout, gateway restart, WARP disconnect, DNS failure, WebSocket handshake 429 and request cancellation.
+- [ ] Verify timer expiry, restart restoration, manual Off, persistent mode, rapid toggles and concurrent reloads.
+- [ ] Verify diagnostics/entities never expose API tokens, Mesh connector tokens, Homematic auth tokens or sensitive full URLs.
 
-- [x] Add a durable overlay/patch mechanism applied after every upstream sync. **Review:** Project-owned source overlays live outside the generated integration directory, are pinned to the exact upstream commit, and fail closed when the upstream baseline changes.
-- [x] Add per-config-entry gateway hostname and API token configuration. Existing entries default to direct mode.
-- [x] Route initial lookup, registration and REST requests through a dedicated HTTPX2 client when WARP mode is enabled.
-- [x] Route WebSocket connections and recovery URL lookups through the same proxy.
-- [x] Keep TLS verification enabled and preserve Home Assistant HTTPX defaults through create_async_httpx_client.
-- [x] Fail closed when WARP mode is enabled. No automatic direct fallback is implemented.
-- [x] Add English entity/configuration translations and an options flow.
-- [x] Implement the per-config-entry Use WARP proxy switch. Off selects direct Homematic IP Cloud; On selects proxy-only.
-- [x] Add temporary proxy mode with a configurable duration. Default 60 minutes; 0 means no automatic expiry. Expiry is persisted and restored after restart.
-- [x] Add a Reconnect WARP button and status entities.
-- [ ] Test config flow, reauthentication, REST, WebSocket, recovery lookup, unload/reload and session cleanup against HA Core 2026.12.3.
-- [ ] Verify app hostname and token configuration on the target HAOS installation.
-- [ ] Test timer persistence, manual Off, persistent mode, rapid toggles and restart behaviour.
+## P3: App hardening and release
 
-## 5. Home Assistant entities and diagnostics
+- [x] Remove direct private-network egress exceptions from the unprivileged proxy UID. Its firewall now permits only loopback and CloudflareWARP, with a default REJECT; stale chains with extra ACCEPT rules are rebuilt behind a temporary fail-safe REJECT rule. Unit regression test added.
+- [ ] Review AppArmor profile, capabilities, device access and Supervisor security rating; justify NET_ADMIN and /dev/net/tun.
+- [x] Add a proxy startup DNS guard: only Cloudflare One Client local resolver addresses are accepted in /etc/resolv.conf; Docker, router and public DNS fallbacks keep the proxy stopped. Unit tests cover IPv4, IPv6, malformed and fallback resolver configurations.
+- [ ] Verify app-to-app DNS and management API reachability from Home Assistant Core.
+- [ ] Verify first boot, TOS acceptance, Mesh token handling, D-Bus, WARP daemon, TUN interface, firewall, S6 supervision, restart and cold backup/restore.
+- [ ] Verify proxy accepts only intended Homematic destinations and that local management/proxy ports are not exposed to the host LAN.
+- [ ] Publish immutable multi-architecture images with provenance/SBOM and vulnerability scan only after HAOS runtime and leak tests pass.
+- [ ] Keep App stage experimental until all previous gates pass.
 
-- [x] Add WARP tunnel connected and proxy healthy binary sensors.
-- [x] Add binary sensor showing whether the last reconnect changed the egress IP.
-- [x] Add binary sensor showing whether this config entry currently selects WARP.
-- [x] Add egress IP, country, colo, last reconnect, reconnect count, reconnect cooldown and proxy latency sensors.
-- [x] Add selected transport mode, proxy expiry and remaining-time sensors.
-- [x] Add WARP reconnect button and configurable proxy duration number.
-- [ ] Add independent IPv4 and IPv6 egress sensors.
-- [ ] Add tunnel uptime and reconnect-result detail where measurable.
-- [x] Add an allowlist of WARP diagnostic fields. API token, WARP registration data, Homematic auth tokens and full request URLs are not returned. **Review:** Runtime diagnostic output still needs an HA test.
+## Known distribution constraint
 
-## 6. Tests and security validation
+Home Assistant 2026.11+ Marketplace refuses a repository containing Home Assistant OS Apps. The App remains in this repository. The integration must live in a separate repository containing only the integration, HACS metadata, documentation, release metadata and CI. Do not add a misleading HACS/Marketplace button to this combined repository.
 
-- [x] Unit-test proxy authentication, allowed host/port combinations, suffix confusion and private-IP rejection.
-- [x] Unit-test WARP status parsing, including the Disconnected/Connected substring regression.
-- [x] Run the App metadata, translation, Python compile, shell syntax and dual-architecture Docker build checks. **Review:** amd64 and aarch64 image builds passed on the 0.2.0-alpha1 app commit.
-- [x] Unit-test management API bearer authentication, reconnect cooldown enforcement and IP-change result reporting.
-- [ ] Add persistence and concurrent reconnect serialization tests.
-- [x] Run a CI import smoke test against the exact Home Assistant Core 2026.12.3 and homematicip 2.23.1 dependencies. **Review:** Import of config flow, transport, entities, diagnostics and gateway modules passed.
-- [ ] Test real HTTP CONNECT success, authentication failure, timeout, malformed requests and TLS verification.
-- [ ] Test WebSocket handshake, proxy failure, reconnect, cancellation and session cleanup.
-- [ ] Prove ordinary Home Assistant traffic does not traverse WARP.
-- [ ] Prove Homematic IP traffic cannot bypass the proxy when enabled.
-- [ ] Run HA config-flow, entity registry, diagnostics and unload/reload tests.
-- [ ] Run HAOS packet-capture leak tests and failure/recovery tests.
+## Latest implementation review
 
-## 7. Documentation and release
-
-- [ ] Future enhancement: evaluate multiple per-entry egress profiles (WARP, user-supplied WireGuard/VPS exit, or a mobile uplink) if WARP reconnects do not yield a different IP. Keep the same fail-closed and temporary-duration semantics.
-
-- [x] Update root README with Home Assistant and HACS install badges, proxy mode semantics, timer behaviour and current validation status.
-- [x] Document app configuration, API endpoints, proxy allowlist and reconnect limitations.
-- [x] Document that WARP reconnect does not guarantee a new egress IP.
-- [x] Add installation badges using the official My Home Assistant link formats.
-- [x] Add staged HAOS installation, upgrade and rollback instructions. **Review:** Documented a conservative first-install sequence, direct-mode baseline, staged proxy activation, rollback and recovery path; live host validation remains pending.
-- [ ] Add screenshots/examples for HA entities and configuration.
-- [ ] Run a staged test on a non-production Home Assistant instance.
-- [ ] Create a versioned release only after all critical runtime and security tests pass.
-
-## Review log
-
-### 2026-12-24: Repository presentation and CI review
-- Rechecked the latest repository CI run (run 51465079983): pinned upstream sync, source overlays, target-Core imports, metadata/JSON validation, compilation and unit tests all passed.
-- Rechecked the latest App CI run (run 51465079885): metadata, Python, shell and gateway tests passed; both linux/amd64 and linux/arm64 image builds completed successfully.
-- Added a scalable SVG logo for the repository README and regenerated the app-store icon/logo PNG assets at 128×128 and 250×100. The assets were checked for dimensions and transparency.
-- Added staged installation, upgrade and rollback guidance. This is documentation only, not a substitute for the pending HAOS runtime test.
-- Critical review: repository description and the Wiki/Projects feature toggles still require GitHub repository Administration settings. The connected GitHub actions available in this session support repository reads and file/issue/PR operations, but do not expose the repository-settings update endpoint. No settings change is claimed.
-- Next gate remains a real HAOS Raspberry Pi 5 install, app-network reachability verification, end-to-end Homematic REST/WebSocket testing and IPv4/IPv6/DNS leak testing before release or GHCR publication.
-
-### 2026-12-23: Gateway and integration implementation review
-- Replaced the initial tunnel-only prototype with a headless Cloudflare Mesh client, an authenticated CONNECT proxy, a fixed Homematic host/port allowlist, and an unprivileged proxy process.
-- Added IPv4/IPv6 owner-based OUTPUT firewall rules. DNS to external port 53 is blocked for the proxy UID; public egress is permitted only through CloudflareWARP. The app has no host network and no host port mappings.
-- Added authenticated status and reconnect API endpoints. Reconnect operations are serialized, limited to one per five minutes, and report whether the public egress IP actually changed.
-- Added a per-config-entry integration transport: dedicated HTTPX2 proxy client for lookup/REST/registration, proxy-aware aiohttp WebSocket handler, and proxy-aware recovery URL lookup.
-- Added the Home Assistant Use WARP proxy switch, default Off, and a WARP proxy duration number. Default duration is 60 minutes; 0 disables auto-expiry. The persisted timer returns only this config entry to direct cloud access.
-- Added WARP tunnel/proxy health, egress IP/country/colo, latency, last reconnect, reconnect count/cooldown, selected mode, expiry and remaining-time entities, plus a reconnect button.
-- Both amd64 and aarch64 App image builds passed on the gateway implementation commit. Proxy unit tests passed.
-- Critical review: no live HAOS install, runtime WARP daemon test, app-network DNS confirmation, packet-capture leak test, or full Home Assistant integration test has been completed. The code is experimental and must not be used in production until ADR-0004 acceptance criteria pass.
-
-
-### 2026-12-23: Step 5 review, current Apps standards and proxy switch
-- Reviewed the current Home Assistant Apps documentation for repository layout, app configuration, app presentation, publishing, and stable versions.
-- Verified stable Core 2026.12.3 for Raspberry Pi 5 64-bit and the default stable channel using the official stable version manifest. 2026.12.4 is still an unreleased milestone on this date.
-- Moved the app to apps/warp_gateway and added app README, DOCS, and CHANGELOG. Added official My Home Assistant repository-add and HACS repository buttons to the root README.
-- Added ADR-0003: per-config-entry Use WARP proxy switch. Off = direct Homematic IP Cloud; On = proxy-only with fail-closed behaviour; default Off. Direct Cloud access is explicitly not local Access Point access.
-- Added a custom 128×128 PNG icon and English/German option translations. The logo remains optional but is still planned.
-- Review: presentation and repository layout migrated. AppArmor review, Supervisor schema validation, CI rerun, and live HAOS installation remain open. No proxy or switch implementation is claimed yet. No proxy or switch implementation is claimed yet.
-
-
-
-### 2026-12-23: Step 4 review, WARP add-on bootstrap
-- Added an experimental Home Assistant add-on using the official Cloudflare Linux package on Debian 13. It persists registration under `/data/warp`, starts a private D-Bus instance and `warp-svc` under S6 supervision, and requires explicit TOS acceptance.
-- The add-on is manual-start and exposes no host ports. It requests only `NET_ADMIN` and `/dev/net/tun`; `host_network`, host PID, host D-Bus, and full host access remain disabled.
-- Added an amd64/arm64 Docker build workflow. Image build is pending. This is only a WARP tunnel bootstrap: no CONNECT proxy, kill-switch, management API, reconnect button, or sensors exist yet. Do not configure the integration to use it.
-
-### 2026-12-23: Step 3 review, stable upstream and CI
-- Replaced the moving Home Assistant `dev` branch with stable Core `2026.12.3` and aligned HACS minimum version to `2026.12.3`. The stable integration pins `homematicip==2.23.1`; its exact commit is recorded in `custom_components/homematicip_cloud_warp/upstream.json`.
-- The first CI run caught a substring-match bug in the domain rewrite. The sync now requires exactly one full `DOMAIN = "homematicip_cloud"` line. The regression test now covers the `INTEGRATION_DOMAIN` false-positive.
-- Upstream sync against stable `2026.12.3` completed successfully: overlay application, JSON validation, Python compilation, and unit tests all passed. Regular CI also passed on Python 3.14.
-
-### 2026-12-23: Step 2 review, Cloudflare and Homematic transport
-- Reviewed Cloudflare's official Linux and client-mode documentation. Local proxy mode is rejected because requests exceeding ten seconds are dropped; the persistent Homematic WebSocket makes that unsuitable. The candidate design is a full WARP tunnel isolated inside the add-on container, with an HTTP CONNECT proxy sharing that container network namespace. This remains a proposal until tested on ARM64 Home Assistant OS.
-- Reviewed the pinned Homematic IP client source. REST/initial lookup uses an injected HTTPX2 client, WebSocket creates a separate aiohttp session without a proxy, and recovery URL lookup does not reuse the initial client. A REST-only proxy patch would leak WebSocket/recovery traffic.
-- Refined the integration design to use per-config-entry clients and adapters. No global HTTP client, process-wide proxy environment, or global module monkey-patching is permitted.
-- Added ADR-0001 and ADR-0002 with explicit constraints and proof-of-concept acceptance criteria.
-- Added a durable unified-diff overlay runner so future proxy patches survive upstream mirror refreshes and fail closed on upstream drift.
-- CI exposed an unsafe substring replacement in the sync script (`INTEGRATION_DOMAIN` could match `DOMAIN`). The rewrite now requires exactly one complete `DOMAIN = ...` line. The final regression run is pending.
-
-### 2026-12-23: Step 1 review, sync reliability and CI
-- Added a staging-and-validation path to the upstream sync script. It validates the upstream domain and expected constant before replacing the current mirror, and restores the previous mirror if the final directory swap fails.
-- Added unit tests for successful domain rewriting and preservation of the current destination when upstream input is invalid.
-- Split CI from upstream sync. CI runs on pushes and pull requests; upstream sync runs on schedule or manual dispatch, is serialized, and rebases before pushing rather than force-pushing.
-- Review status: code and tests committed; CI result is pending. The sync overlay mechanism remains an explicit blocker before any custom integration patch is added.
-
-### 2026-12-23: Initial repository review
-- Confirmed upstream mirror files exist and compile in the first workflow run.
-- Found that the sync script deletes/replaces the mirrored integration directory. Project-specific changes must therefore live outside that directory and be applied as a separate, testable overlay after sync.
-- Found a Git push race in the initial workflow: two workflow runs overlapped with manual commits and the bot push was rejected. Remove automatic push-triggered runs and serialize scheduled/manual runs; handle concurrent main-branch updates safely.
-- Found the current integration constructs its REST context and WebSocket home using Home Assistant's shared HTTP client. A safe implementation must replace both transports per integration instance, not mutate the global client.
-- No WARP add-on, proxy transport, reconnect API, or diagnostic entities are implemented yet.
-
-
-## 8. Automated security maintenance (2026-12-24)
-
-- [x] Add Dependabot for GitHub Actions, Docker base images and pinned Python CI requirements. **Review:** Weekly schedules, seven-day version-update cooldown and capped PR volume. Security updates are not delayed by Dependabot cooldown.
-- [x] Pin every third-party GitHub Action used by CI to a full commit SHA and enable bot-managed refreshes. **Review:** checkout, setup-python, Docker build actions, CodeQL and Dependabot metadata action are pinned to immutable commit SHAs.
-- [x] Add workflow security analysis with zizmor in pedantic mode and Python dependency vulnerability auditing with pip-audit. **Review:** New scheduled and PR-triggered workflow. CI-only Home Assistant transitive dependency advisories are narrowly allowlisted and documented in docs/security-exceptions.md; new findings still fail the audit.
-- [x] Add weekly CodeQL analysis for Python and PR/push scanning.
-- [x] Add Dependabot auto-merge for GitHub Actions patch/minor updates only, after CI reports success. **Review:** Uses pull_request_target without checking out or executing PR code; does not auto-merge Home Assistant, homematicip, Docker, major or arbitrary code changes.
-- [x] Ensure merged dependency PR branches are deleted automatically. **Review:** gh pr merge --delete-branch plus repository-level delete_branch_on_merge already enabled.
-- [x] Remove accidentally tracked Python bytecode and add repository ignore rules.
-- [x] Remove published Home Assistant App host-port mappings; keep the management API and CONNECT proxy app-network-only. **Review:** config no longer declares host ports; watchdog targets the internal app port.
-- [ ] Enable GitHub Dependabot alerts/security updates and allow auto-merge in repository Settings. **Review:** Repository API previously showed auto-merge disabled; settings write endpoint is not exposed in this connection.
-- [ ] Verify branch protection requires the CI/security checks and confirm whether any review requirement exists. Do not bypass branch protection or required checks.
-- [ ] Run new security workflows and remediate any findings before considering this project production-ready.
+- Main app and integration CI previously passed, including ARM64 and amd64 image builds.
+- The gateway previously installed cloudflare-mesh but called the legacy registration new flow. It now uses the documented Cloudflare Mesh connector new TOKEN flow.
+- App configuration now requires two separate password fields: mesh_token for Cloudflare enrollment and api_token for local app/integration authentication.
+- Cloudflare Mesh stable client is pinned to 2026.9.3927.0.
+- The proxy UID previously had unnecessary direct egress exceptions for RFC1918, CGNAT, link-local and IPv6 ULA networks. These exceptions are removed; the firewall validator now requires exactly five expected rules and rebuilds the chain fail-closed if any unexpected rule is present.
+- Proxy startup now checks that /etc/resolv.conf contains only Cloudflare One Client's documented local DNS resolver addresses. A non-WARP fallback prevents the proxy from starting.
+- No real HAOS installation or live Homematic traffic has been verified. This project remains experimental and not ready for user installation.

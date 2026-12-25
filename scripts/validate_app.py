@@ -20,7 +20,7 @@ def main() -> int:
 
     if config["slug"] != "homematicip_warp_gateway":
         raise SystemExit("Unexpected App slug.")
-    if config["version"] != "0.2.0-alpha1":
+    if config["version"] != "0.2.0-alpha2":
         raise SystemExit("Unexpected App version.")
     if config["homeassistant"] != "2026.12.3":
         raise SystemExit("App minimum Core version is not the verified stable release.")
@@ -34,9 +34,12 @@ def main() -> int:
         raise SystemExit("Gateway services must remain unpublished on the host.")
     if config.get("watchdog") != "tcp://[HOST]:8765":
         raise SystemExit("The watchdog must target the internal management API port.")
-    if config.get("schema", {}).get("api_token") != "password":
+    schema = config.get("schema", {})
+    if schema.get("api_token") != "password":
         raise SystemExit("A required password-style API token must be configured.")
-    if config.get("schema", {}).get("accept_tos") != "bool":
+    if schema.get("mesh_token") != "password":
+        raise SystemExit("A required Cloudflare Mesh connector token must be configured.")
+    if schema.get("accept_tos") != "bool":
         raise SystemExit("Explicit Cloudflare terms acceptance must be a boolean option.")
     if "NET_ADMIN" not in config.get("privileged", []):
         raise SystemExit("NET_ADMIN must be explicitly declared.")
@@ -67,9 +70,19 @@ def main() -> int:
     dockerfile = (APP / "Dockerfile").read_text(encoding="utf-8")
     if "cloudflare-mesh" not in dockerfile:
         raise SystemExit("The headless Cloudflare Mesh package must be used.")
+    if "CLOUDFLARE_MESH_VERSION=2026.9.3927.0" not in dockerfile:
+        raise SystemExit("Cloudflare Mesh must be pinned to the reviewed stable version.")
     for label in ('io.hass.version=', 'io.hass.type="app"', 'io.hass.arch='):
         if label not in dockerfile:
             raise SystemExit(f"Missing Home Assistant image label: {label}")
+
+    startup = (
+        APP / "rootfs" / "etc" / "s6-overlay" / "s6-rc.d" / "warp-gateway" / "run"
+    ).read_text(encoding="utf-8")
+    if "connector new" not in startup or "registration new" in startup:
+        raise SystemExit("The App must use non-interactive Cloudflare Mesh connector enrollment.")
+    if "mesh-connector-registered" not in startup:
+        raise SystemExit("Mesh connector registration must persist across app restarts.")
 
     repository = yaml.safe_load((ROOT / "repository.yaml").read_text(encoding="utf-8"))
     if repository.get("url") != "https://github.com/JavanXD/ha-homematicip-warp":
@@ -80,8 +93,16 @@ def main() -> int:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "supervisor_add_addon_repository.svg" not in readme:
         raise SystemExit("Missing official My Home Assistant repository badge.")
-    if "hacs_repository.svg" not in readme:
-        raise SystemExit("Missing HACS repository badge.")
+    if "hacs_repository.svg" in readme:
+        raise SystemExit(
+            "Do not advertise this combined App/integration repository as a Marketplace integration."
+        )
+    if (
+        "Home Assistant 2026.11" not in readme
+        or "Marketplace" not in readme
+        or "refuses repositories that contain Home Assistant OS Apps" not in readme
+    ):
+        raise SystemExit("Missing the Marketplace limitation and integration split guidance.")
     if "supervisor_apps.svg" not in readme or "redirect/supervisor_apps/" not in readme:
         raise SystemExit("Missing My Home Assistant Apps page badge.")
     if "supervisor_app.svg" not in readme or "d8576d56_homematicip_warp_gateway" not in readme:

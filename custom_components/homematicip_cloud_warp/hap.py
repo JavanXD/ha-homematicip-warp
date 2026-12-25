@@ -45,14 +45,24 @@ from .const import (
     HMIPC_PIN,
     PLATFORMS,
     SIGNAL_ARMING_BLOCKED,
+    WARP_EGRESS_ID_PREFIX,
 )
 from .errors import HmipcConnectionError
 from .gateway import WarpGatewayCoordinator, validate_gateway_host
-from .proxy_transport import WarpProxyAsyncHome, WarpProxyConnectionContext
+from .proxy_transport import (
+    WarpProxyAsyncHome,
+    WarpProxyConnectionContext,
+    supports_keyword_argument,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 type HomematicIPConfigEntry = ConfigEntry[HomematicipHAP]
+
+
+def _warp_egress_id(gateway_host: str) -> str:
+    """Return a stable process-local ID for clients sharing this WARP gateway."""
+    return f"{WARP_EGRESS_ID_PREFIX}:{gateway_host.lower()}"
 
 
 def create_warp_httpx_client(
@@ -76,21 +86,33 @@ async def build_context_async(
     authtoken: str | None,
     client_session: httpx2.AsyncClient | None = None,
     proxy_context: bool = False,
+    egress_id: str | None = None,
 ):
     """Build the connection context using the selected transport."""
     ssl_ctx = homeassistant.util.ssl.get_default_context()
     client_session = client_session or get_async_client(hass)
-    context = await ConnectionContextBuilder.build_context_async(
-        accesspoint_id=hapid,
-        auth_token=authtoken,
-        ssl_ctx=ssl_ctx,
-        httpx_client_session=client_session,
-    )
+    selected_egress_id = egress_id
     if proxy_context:
-        return WarpProxyConnectionContext(
-            **context.__dict__,
-            httpx_client_session=client_session,
+        selected_egress_id = (
+            selected_egress_id or f"{WARP_EGRESS_ID_PREFIX}:default"
         )
+    else:
+        selected_egress_id = None
+    builder = ConnectionContextBuilder.build_context_async
+    builder_kwargs = {
+        "accesspoint_id": hapid,
+        "auth_token": authtoken,
+        "ssl_ctx": ssl_ctx,
+        "httpx_client_session": client_session,
+    }
+    if supports_keyword_argument(builder, "egress_id"):
+        builder_kwargs["egress_id"] = selected_egress_id
+    context = await builder(**builder_kwargs)
+    if proxy_context:
+        context_values = dict(context.__dict__)
+        context_values["egress_id"] = selected_egress_id
+        context_values["httpx_client_session"] = client_session
+        return WarpProxyConnectionContext(**context_values)
     return context
 
 
@@ -107,6 +129,7 @@ class HomematicipAuth:
         self._httpx_client: httpx2.AsyncClient | None = None
         self._owns_httpx_client = False
         self._proxy_context = False
+        self._egress_id: str | None = None
 
     async def async_setup(self) -> bool:
         """Connect to HomematicIP for registration."""
@@ -123,12 +146,14 @@ class HomematicipAuth:
                 )
                 self._owns_httpx_client = True
                 self._proxy_context = True
+                self._egress_id = _warp_egress_id(gateway_host)
             self.auth = await self.get_auth(
                 self.hass,
                 self.config.get(HMIPC_HAPID),
                 self.config.get(HMIPC_PIN),
                 self._httpx_client,
                 self._proxy_context,
+                self._egress_id,
             )
         except (HmipcConnectionError, ValueError):
             await self.async_close()
@@ -158,6 +183,7 @@ class HomematicipAuth:
             authtoken = await self.auth.request_auth_token()
             self.client_id = await self.auth.confirm_auth_token(authtoken)
         except HmipConnectionError:
+            await self.async_close()
             return False
         await self.async_close()
         return authtoken
@@ -169,11 +195,12 @@ class HomematicipAuth:
         pin,
         client_session: httpx2.AsyncClient | None = None,
         proxy_context: bool = False,
+        egress_id: str | None = None,
     ):
         """Create a HomematicIP access point object."""
         client_session = client_session or get_async_client(hass)
         context = await build_context_async(
-            hass, hapid, None, client_session, proxy_context
+            hass, hapid, None, client_session, proxy_context, egress_id
         )
         connection = RestConnection(
             context,
@@ -216,6 +243,7 @@ class HomematicipHAP:
         self._httpx_client: httpx2.AsyncClient | None = None
         self._owns_httpx_client = False
         self._use_warp_proxy = False
+        self._egress_id: str | None = None
         self.warp_coordinator: WarpGatewayCoordinator | None = None
         self._proxy_timer_unsub: Callable[[], None] | None = None
 
@@ -300,6 +328,9 @@ class HomematicipHAP:
         self._use_warp_proxy = bool(options.get(CONF_USE_WARP_PROXY, False))
         gateway_host = validate_gateway_host(
             options.get(CONF_GATEWAY_HOST, DEFAULT_GATEWAY_HOST)
+        )
+        self._egress_id = (
+            _warp_egress_id(gateway_host) if self._use_warp_proxy else None
         )
         api_token = options.get(CONF_API_TOKEN, "")
         if api_token:
@@ -661,6 +692,7 @@ class HomematicipHAP:
                 authtoken,
                 self._httpx_client,
                 self._use_warp_proxy,
+                self._egress_id,
             )
             home.init_with_context(context, True, self._httpx_client)
             await home.get_current_state_async()

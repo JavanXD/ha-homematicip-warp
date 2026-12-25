@@ -4,34 +4,63 @@ on:
   push:
     paths:
       - ".github/workflows/upstream-sync.yml"
+      - "patches/homeassistant-integration/**"
+      - "scripts/sync_upstream.py"
+      - "scripts/apply_patches.py"
+      - "tests/**"
+      - "requirements-ci.txt"
   workflow_dispatch:
   schedule:
     - cron: "23 4 * * *"
 
 permissions: {}
 
+# New Core releases are detected but not mirrored until the project overlays are reviewed.
 concurrency:
   group: upstream-sync
   cancel-in-progress: false
 
 jobs:
   sync:
-    name: Sync pinned Home Assistant integration
+    name: Prepare reviewed Home Assistant integration update
+    timeout-minutes: 60
     permissions:
-      contents: write # Required to commit the reviewed upstream mirror update.
+      contents: write # Pushes a dedicated candidate branch without changing main.
+      actions: write # Dispatches full CI for the exact candidate branch.
     runs-on: ubuntu-latest
     steps:
       - name: Check out this repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check out Home Assistant Core
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Detect current stable Core and read reviewed pin
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST="$(gh api repos/home-assistant/core/releases/latest --jq .tag_name)"
+          PINNED="$(python -c 'import json; print(json.load(open("custom_components/homematicip_cloud_warp/upstream.json"))["ref"])')"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "pinned=$PINNED" >> "$GITHUB_OUTPUT"
+          echo "Latest stable Core: $LATEST; reviewed source pin: $PINNED"
+
+      - name: Stop when a new Core release needs overlay review
+        if: steps.versions.outputs.latest != steps.versions.outputs.pinned
+        env:
+          LATEST_CORE: ${{ steps.versions.outputs.latest }}
+          PINNED_CORE: ${{ steps.versions.outputs.pinned }}
+        run: |
+          echo "::notice::Home Assistant Core $LATEST_CORE is newer than the reviewed pin $PINNED_CORE. Overlay rebasing must be reviewed before automated sync can proceed."
+          exit 0
+
+      - name: Check out pinned Home Assistant Core
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: home-assistant/core
-          ref: 2026.12.3
+          ref: ${{ steps.versions.outputs.pinned }}
           path: upstream/core
           fetch-depth: 1
           filter: blob:none
@@ -40,42 +69,97 @@ jobs:
             homeassistant/components/homematicip_cloud
           sparse-checkout-cone-mode: true
 
-      - name: Synchronise integration
+      - name: Synchronise pinned integration
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        env:
+          CORE_REF: ${{ steps.versions.outputs.pinned }}
         run: |
           python scripts/sync_upstream.py \
             --source upstream/core/homeassistant/components/homematicip_cloud \
             --destination custom_components/homematicip_cloud_warp \
             --core-root upstream/core \
             --upstream-sha "$(git -C upstream/core rev-parse HEAD)" \
-            --upstream-ref "2026.12.3"
+            --upstream-ref "$CORE_REF"
 
       - name: Apply project-owned overlays
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
         run: python scripts/apply_patches.py
 
+      - name: Set up Python
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install pinned integration test dependencies
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        run: python -m pip install -r requirements-ci.txt
+
       - name: Validate mirrored integration
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
         run: |
           python -m json.tool custom_components/homematicip_cloud_warp/manifest.json >/dev/null
           python -m json.tool custom_components/homematicip_cloud_warp/strings.json >/dev/null
           python -m compileall -q custom_components/homematicip_cloud_warp
           grep -q 'DOMAIN = "homematicip_cloud_warp"' custom_components/homematicip_cloud_warp/const.py
+          python -m unittest discover -s tests -v
 
-      - name: Test sync script
-        run: python -m unittest discover -s tests -v
-
-      - name: Commit upstream changes
+      - name: Create reviewed upstream update branch
+        if: steps.versions.outputs.latest == steps.versions.outputs.pinned
+        id: changes
         env:
           GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add custom_components/homematicip_cloud_warp LICENSES
           if git diff --cached --quiet; then
-            echo "No upstream changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes for the reviewed upstream pin."
+            exit 0
+          fi
+          BRANCH="automation/upstream-sync"
+          if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" >/dev/null 2>&1; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "An upstream candidate branch already exists. Review or remove it before another candidate is generated."
+            echo "Existing candidate: https://github.com/$REPOSITORY/tree/$BRANCH" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git commit -m "chore: sync Homematic IP integration from Home Assistant Core"
-          # Rebase over any manual commits that landed during the sync job.
-          # Abort on conflicts rather than force-pushing or overwriting user work.
           AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" pull --rebase origin main
-          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" push origin HEAD:main
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" \
+            push origin "HEAD:refs/heads/$BRANCH"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch full CI for the exact update branch
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.changes.outputs.branch }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh workflow run ci.yml --ref "$BRANCH"
+          deadline=$((SECONDS + 1800))
+          while (( SECONDS < deadline )); do
+            RUN_JSON="$(gh run list --workflow ci.yml --branch "$BRANCH" --event workflow_dispatch --limit 1 --json databaseId,status,conclusion)"
+            RUN_ID="$(printf '%s' "$RUN_JSON" | jq -r '.[0].databaseId // empty')"
+            STATUS="$(printf '%s' "$RUN_JSON" | jq -r '.[0].status // empty')"
+            CONCLUSION="$(printf '%s' "$RUN_JSON" | jq -r '.[0].conclusion // empty')"
+            if [[ -n "$RUN_ID" && "$STATUS" == "completed" ]]; then
+              if [[ "$CONCLUSION" == "success" ]]; then
+                echo "Full CI passed: https://github.com/$REPOSITORY/actions/runs/$RUN_ID"
+                echo "Upstream candidate branch: $BRANCH" >> "$GITHUB_STEP_SUMMARY"
+                echo "Full CI run: https://github.com/$REPOSITORY/actions/runs/$RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              echo "Full CI failed: https://github.com/$REPOSITORY/actions/runs/$RUN_ID"
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "Timed out waiting for full CI on $BRANCH."
+          exit 1
