@@ -623,13 +623,18 @@ class HomematicipHAP:
             self._proxy_timer_unsub = None
         if self._get_state_task is not None:
             self._get_state_task.cancel()
-        await self.home.disable_events_async()
-        _LOGGER.debug("Closed connection to HomematicIP cloud server")
-        await self.hass.config_entries.async_unload_platforms(
-            self.config_entry, PLATFORMS
-        )
-        await self._async_shutdown_transport()
-        self.hmip_device_by_entity_id = {}
+            self._get_state_task = None
+        try:
+            try:
+                await self.home.disable_events_async()
+                _LOGGER.debug("Closed connection to HomematicIP cloud server")
+            finally:
+                await self.hass.config_entries.async_unload_platforms(
+                    self.config_entry, PLATFORMS
+                )
+        finally:
+            await self._async_shutdown_transport()
+            self.hmip_device_by_entity_id = {}
         return True
 
     @callback
