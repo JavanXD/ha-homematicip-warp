@@ -68,16 +68,20 @@ class ApplyPatchesTests(unittest.TestCase):
         import json
 
         root = Path(__file__).resolve().parents[1]
-        expected = "homematicip>=2.23.1"
+        ci_requirements = (root / "requirements-ci.txt").read_text(encoding="utf-8")
+        tested_pins = [
+            line for line in ci_requirements.splitlines()
+            if line.startswith("homematicip==")
+        ]
+        self.assertEqual(len(tested_pins), 1)
+        tested_version = tested_pins[0].partition("==")[2]
+        expected = f"homematicip>={tested_version}"
         for relative_path in (
             "custom_components/homematicip_cloud_warp/manifest.json",
             "patches/homeassistant-integration/files/manifest.json",
         ):
             manifest = json.loads((root / relative_path).read_text(encoding="utf-8"))
             self.assertIn(expected, manifest["requirements"])
-
-        ci_requirements = (root / "requirements-ci.txt").read_text(encoding="utf-8")
-        self.assertIn("homematicip==2.23.1", ci_requirements.splitlines())
 
     def test_repository_readme_documents_marketplace_app_limitation(self) -> None:
         readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(
