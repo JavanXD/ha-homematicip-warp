@@ -414,7 +414,6 @@ class TransportCleanupTests(IsolatedAsyncioTestCase):
         client.aclose.assert_awaited_once()
         coordinator.async_shutdown.assert_awaited_once()
 
-
     async def test_close_never_closes_home_assistant_shared_client(self):
         hap = object.__new__(HomematicipHAP)
         shared_client = MagicMock()
