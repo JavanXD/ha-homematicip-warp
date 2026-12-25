@@ -24,7 +24,7 @@ This file is the source of truth for project progress. Completed items are struc
 
 ## P1: Source, dependency and update safety
 
-- [ ] Decide and document how the Homematic library fork is consumed. The production integration manifest intentionally retains homematicip>=2.23.1 because hassfest rejects an exact pin for a package Home Assistant manages. CI separately pins homematicip==2.23.1 for the target Core test environment.
+- [ ] Decide and document how the Homematic library fork is consumed. The production integration manifest intentionally retains homematicip>=2.24.0 because hassfest rejects an exact pin for a package Home Assistant manages. CI separately pins homematicip==2.24.0 for the target Core test environment.
 - [ ] Do not switch production manifest to the library fork until upstream compatibility, complete test coverage and HAOS runtime are accepted.
 - [x] Add scheduled Home Assistant Core stable-release detection, a reviewed-pin gate, deterministic sync/overlay tests and full CI validation on a dedicated candidate branch. The workflow never pushes upstream code directly to main and never auto-merges runtime changes.
 - [ ] Add a parallel scheduled upstream check for the Homematic library fork, generating a reviewed update PR rather than pushing untested code.
