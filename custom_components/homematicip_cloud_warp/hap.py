@@ -264,10 +264,7 @@ class HomematicipHAP:
             self._async_configure_proxy_timer_state()
             await self._async_setup_transport()
         except Exception:
-            await self._async_close_httpx_client()
-            if self.warp_coordinator is not None:
-                await self.warp_coordinator.async_shutdown()
-                self.warp_coordinator = None
+            await self._async_shutdown_transport()
             raise
         try:
             self.home = await self.get_hap(
@@ -278,17 +275,17 @@ class HomematicipHAP:
             )
 
         except HmipAuthenticationError as err:
-            await self._async_close_httpx_client()
+            await self._async_shutdown_transport()
             raise ConfigEntryAuthFailed from err
         except HmipThrottlingError as err:
-            await self._async_close_httpx_client()
+            await self._async_shutdown_transport()
             self._raise_if_throttled(err)
             raise ConfigEntryNotReady from err
         except HmipcConnectionError as err:
-            await self._async_close_httpx_client()
+            await self._async_shutdown_transport()
             raise ConfigEntryNotReady from err
         except Exception as err:  # noqa: BLE001
-            await self._async_close_httpx_client()
+            await self._async_shutdown_transport()
             _LOGGER.error("Error connecting with HomematicIP Cloud: %s", err)
             return False
 
@@ -367,6 +364,14 @@ class HomematicipHAP:
             await self._httpx_client.aclose()
         self._httpx_client = None
         self._owns_httpx_client = False
+
+    async def _async_shutdown_transport(self) -> None:
+        """Release per-entry HTTP resources and stop the gateway poller."""
+        await self._async_close_httpx_client()
+        coordinator = self.warp_coordinator
+        self.warp_coordinator = None
+        if coordinator is not None:
+            await coordinator.async_shutdown()
 
     def _async_schedule_proxy_expiry(self) -> None:
         """Schedule automatic return to direct mode when the timer expires."""
@@ -613,10 +618,7 @@ class HomematicipHAP:
         await self.hass.config_entries.async_unload_platforms(
             self.config_entry, PLATFORMS
         )
-        await self._async_close_httpx_client()
-        if self.warp_coordinator is not None:
-            await self.warp_coordinator.async_shutdown()
-            self.warp_coordinator = None
+        await self._async_shutdown_transport()
         self.hmip_device_by_entity_id = {}
         return True
 
