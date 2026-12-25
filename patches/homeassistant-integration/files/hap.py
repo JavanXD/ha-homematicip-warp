@@ -297,9 +297,16 @@ class HomematicipHAP:
         # child devices can resolve it as their via_device.
         self._async_register_access_point()
 
-        await self.hass.config_entries.async_forward_entry_setups(
-            self.config_entry, PLATFORMS
-        )
+        try:
+            await self.hass.config_entries.async_forward_entry_setups(
+                self.config_entry, PLATFORMS
+            )
+        except Exception:
+            try:
+                await self.home.disable_events_async()
+            finally:
+                await self._async_shutdown_transport()
+            raise
         self._async_schedule_proxy_expiry()
 
         return True
@@ -360,18 +367,21 @@ class HomematicipHAP:
 
     async def _async_close_httpx_client(self) -> None:
         """Close only the per-entry proxy client, never HA's shared client."""
-        if self._owns_httpx_client and self._httpx_client is not None:
-            await self._httpx_client.aclose()
+        client = self._httpx_client if self._owns_httpx_client else None
         self._httpx_client = None
         self._owns_httpx_client = False
+        if client is not None:
+            await client.aclose()
 
     async def _async_shutdown_transport(self) -> None:
         """Release per-entry HTTP resources and stop the gateway poller."""
-        await self._async_close_httpx_client()
-        coordinator = self.warp_coordinator
-        self.warp_coordinator = None
-        if coordinator is not None:
-            await coordinator.async_shutdown()
+        try:
+            await self._async_close_httpx_client()
+        finally:
+            coordinator = self.warp_coordinator
+            self.warp_coordinator = None
+            if coordinator is not None:
+                await coordinator.async_shutdown()
 
     def _async_schedule_proxy_expiry(self) -> None:
         """Schedule automatic return to direct mode when the timer expires."""
