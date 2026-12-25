@@ -16,6 +16,7 @@ from homematicip.connection.connection_context import (
 
 from custom_components.homematicip_cloud_warp.hap import (
     HomematicipAuth,
+    HomematicipHAP,
     _warp_egress_id,
     build_context_async,
 )
@@ -388,6 +389,56 @@ class RegistrationCleanupTests(IsolatedAsyncioTestCase):
         client.aclose.assert_awaited_once()
         self.assertIsNone(auth._httpx_client)
         self.assertFalse(auth._owns_httpx_client)
+
+
+
+class TransportCleanupTests(IsolatedAsyncioTestCase):
+    async def test_shutdown_closes_owned_client_and_stops_gateway_poller(self):
+        hap = object.__new__(HomematicipHAP)
+        client = MagicMock()
+        client.aclose = AsyncMock()
+        coordinator = MagicMock()
+        coordinator.async_shutdown = AsyncMock()
+        hap._httpx_client = client
+        hap._owns_httpx_client = True
+        hap.warp_coordinator = coordinator
+
+        await hap._async_shutdown_transport()
+
+        client.aclose.assert_awaited_once()
+        coordinator.async_shutdown.assert_awaited_once()
+        self.assertIsNone(hap._httpx_client)
+        self.assertFalse(hap._owns_httpx_client)
+        self.assertIsNone(hap.warp_coordinator)
+
+        await hap._async_shutdown_transport()
+        client.aclose.assert_awaited_once()
+        coordinator.async_shutdown.assert_awaited_once()
+
+    async def test_setup_failure_stops_gateway_poller(self):
+        hap = object.__new__(HomematicipHAP)
+        hap.hass = MagicMock()
+        hap.config_entry = MagicMock()
+        hap.config_entry.data = {}
+        hap.config_entry.options = {}
+        hap._raise_if_throttled = MagicMock()
+        hap._async_configure_proxy_timer_state = MagicMock()
+        hap._async_setup_transport = AsyncMock()
+        hap.get_hap = AsyncMock(side_effect=RuntimeError("simulated cloud failure"))
+        client = MagicMock()
+        client.aclose = AsyncMock()
+        coordinator = MagicMock()
+        coordinator.async_shutdown = AsyncMock()
+        hap._httpx_client = client
+        hap._owns_httpx_client = True
+        hap.warp_coordinator = coordinator
+
+        self.assertFalse(await hap.async_setup())
+
+        client.aclose.assert_awaited_once()
+        coordinator.async_shutdown.assert_awaited_once()
+        self.assertIsNone(hap.warp_coordinator)
+        self.assertIsNone(hap._httpx_client)
 
 
 class GatewayHostValidationTests(unittest.TestCase):
