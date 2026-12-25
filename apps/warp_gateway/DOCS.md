@@ -120,3 +120,19 @@ The integration must use this proxy only for its own Homematic traffic. No globa
 - [Cloudflare One Client stable releases](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/)
 - [Home Assistant App configuration](https://developers.home-assistant.io/docs/apps/reference/configuration/)
 - [Home Assistant App security](https://developers.home-assistant.io/docs/apps/guides/security/)
+
+## HAOS runtime smoke test
+
+Run this from a terminal in the Home Assistant Core container or another container on the same Home Assistant app network after the gateway app has started. The script makes two independent checks: it reads the authenticated management status and opens a fresh HTTPS CONNECT tunnel through the proxy to Cloudflare's trace endpoint. Both must confirm a healthy WARP path.
+
+Copy `apps/warp_gateway/scripts/haos_smoke_test.py` into that environment, or run it from a checkout that can resolve the gateway's internal app hostname. The default hostname is specific to this repository. Override both endpoints if your installation uses a different internal hostname.
+
+```sh
+read -rsp "Gateway api_token: " WARP_GATEWAY_TOKEN
+echo
+export WARP_GATEWAY_TOKEN
+python3 haos_smoke_test.py
+unset WARP_GATEWAY_TOKEN
+```
+
+The script never accepts the token as a command-line argument and does not print the token or raw API response. A successful result proves that the management API and a new CONNECT request work from the environment where the script ran. It does not by itself prove that all Home Assistant integration traffic, WebSockets, IPv6, DNS failover, or firewall kill-switch behaviour is correct. Run the test again after app restarts and during controlled WARP disconnect testing before treating the deployment as production-ready.
