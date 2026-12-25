@@ -18,7 +18,7 @@
     "homematicip"
   ],
   "requirements": [
-    "homematicip>=2.23.1"
+    "homematicip>=2.24.0"
   ],
   "version": "0.1.0-dev.88cf139",
   "issue_tracker": "https://github.com/JavanXD/ha-homematicip-warp/issues"
