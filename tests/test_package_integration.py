@@ -35,6 +35,10 @@ class IntegrationPackageTests(unittest.TestCase):
             self.assertTrue((output / "README.md").is_file())
             self.assertTrue((output / "CHANGELOG.md").is_file())
             self.assertTrue((output / ".github/workflows/ci.yml").is_file())
+            self.assertEqual(
+                (output / "requirements-ci.txt").read_text(encoding="utf-8"),
+                (ROOT / "requirements-ci.txt").read_text(encoding="utf-8"),
+            )
             self.assertTrue(
                 (output / "tests/test_egress_throttle.py").is_file()
             )
@@ -43,6 +47,7 @@ class IntegrationPackageTests(unittest.TestCase):
             readme = (output / "README.md").read_text(encoding="utf-8")
             self.assertIn("WARP is disabled by default", readme)
             self.assertIn("there is no direct fallback", readme.lower())
+            self.assertIn("homematicip>=2.24.0", readme)
 
 
 if __name__ == "__main__":
