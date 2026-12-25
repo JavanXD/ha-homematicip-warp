@@ -45,9 +45,18 @@ class IntegrationPackageTests(unittest.TestCase):
             self.assertFalse((output / "apps").exists())
             self.assertFalse((output / "Dockerfile").exists())
             readme = (output / "README.md").read_text(encoding="utf-8")
+            source_manifest = json.loads(
+                (ROOT / "custom_components" / "homematicip_cloud_warp" / "manifest.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            expected_requirement = next(
+                item for item in source_manifest["requirements"]
+                if item.startswith("homematicip>=")
+            )
             self.assertIn("WARP is disabled by default", readme)
             self.assertIn("there is no direct fallback", readme.lower())
-            self.assertIn("homematicip>=2.24.0", readme)
+            self.assertIn(expected_requirement, readme)
 
 
 if __name__ == "__main__":
