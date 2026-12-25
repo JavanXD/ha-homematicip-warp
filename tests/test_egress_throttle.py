@@ -391,7 +391,6 @@ class RegistrationCleanupTests(IsolatedAsyncioTestCase):
         self.assertFalse(auth._owns_httpx_client)
 
 
-
 class TransportCleanupTests(IsolatedAsyncioTestCase):
     async def test_shutdown_closes_owned_client_and_stops_gateway_poller(self):
         hap = object.__new__(HomematicipHAP)
@@ -414,6 +413,58 @@ class TransportCleanupTests(IsolatedAsyncioTestCase):
         await hap._async_shutdown_transport()
         client.aclose.assert_awaited_once()
         coordinator.async_shutdown.assert_awaited_once()
+
+
+    async def test_shutdown_stops_poller_even_if_client_close_fails(self):
+        hap = object.__new__(HomematicipHAP)
+        client = MagicMock()
+        client.aclose = AsyncMock(side_effect=RuntimeError("close failed"))
+        coordinator = MagicMock()
+        coordinator.async_shutdown = AsyncMock()
+        hap._httpx_client = client
+        hap._owns_httpx_client = True
+        hap.warp_coordinator = coordinator
+
+        with self.assertRaisesRegex(RuntimeError, "close failed"):
+            await hap._async_shutdown_transport()
+
+        coordinator.async_shutdown.assert_awaited_once()
+        self.assertIsNone(hap._httpx_client)
+        self.assertFalse(hap._owns_httpx_client)
+        self.assertIsNone(hap.warp_coordinator)
+
+    async def test_platform_forward_failure_closes_websocket_and_transport(self):
+        hap = object.__new__(HomematicipHAP)
+        hap.hass = MagicMock()
+        hap.hass.config_entries.async_forward_entry_setups = AsyncMock(
+            side_effect=RuntimeError("platform setup failed")
+        )
+        hap.config_entry = MagicMock()
+        hap.config_entry.data = {}
+        hap.config_entry.options = {}
+        hap._raise_if_throttled = MagicMock()
+        hap._async_configure_proxy_timer_state = MagicMock()
+        hap._async_setup_transport = AsyncMock()
+        home = MagicMock()
+        home.disable_events_async = AsyncMock()
+        hap.get_hap = AsyncMock(return_value=home)
+        hap._async_register_access_point = MagicMock()
+        hap._proxy_timer_unsub = None
+        client = MagicMock()
+        client.aclose = AsyncMock()
+        coordinator = MagicMock()
+        coordinator.async_shutdown = AsyncMock()
+        hap._httpx_client = client
+        hap._owns_httpx_client = True
+        hap.warp_coordinator = coordinator
+
+        with self.assertRaisesRegex(RuntimeError, "platform setup failed"):
+            await hap.async_setup()
+
+        home.disable_events_async.assert_awaited_once()
+        client.aclose.assert_awaited_once()
+        coordinator.async_shutdown.assert_awaited_once()
+        self.assertIsNone(hap.warp_coordinator)
 
     async def test_setup_failure_stops_gateway_poller(self):
         hap = object.__new__(HomematicipHAP)
