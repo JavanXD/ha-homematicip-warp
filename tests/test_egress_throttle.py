@@ -416,6 +416,20 @@ class TransportCleanupTests(IsolatedAsyncioTestCase):
 
 
 
+
+    async def test_close_never_closes_home_assistant_shared_client(self):
+        hap = object.__new__(HomematicipHAP)
+        shared_client = MagicMock()
+        shared_client.aclose = AsyncMock()
+        hap._httpx_client = shared_client
+        hap._owns_httpx_client = False
+
+        await hap._async_close_httpx_client()
+
+        shared_client.aclose.assert_not_awaited()
+        self.assertIsNone(hap._httpx_client)
+        self.assertFalse(hap._owns_httpx_client)
+
     async def test_reset_releases_transport_when_websocket_shutdown_fails(self):
         hap = object.__new__(HomematicipHAP)
         hap._ws_close_requested = False
