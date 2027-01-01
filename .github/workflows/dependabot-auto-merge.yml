@@ -6,6 +6,7 @@ name: Dependabot Auto-Merge
 # check suites created by GitHub Actions itself.
 
 on:
+  # zizmor: ignore[dangerous-triggers] -- Only the pinned shared workflow runs; it never checks out or executes PR code and verifies Dependabot commits and CI before merging.
   workflow_run:
     workflows: ["CI", "Security analysis", "CodeQL"]
     types: [completed]
@@ -21,10 +22,10 @@ jobs:
       github.event.workflow_run.event == 'pull_request' &&
       startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     permissions:
-      contents: write
-      pull-requests: write
-      checks: read
-      statuses: read
+      contents: write # Required to squash-merge verified Dependabot updates.
+      pull-requests: write # Required to read and merge Dependabot pull requests.
+      checks: read # Required to verify CI check runs.
+      statuses: read # Required to verify commit statuses.
     uses: JavanXD/.github/.github/workflows/dependabot-auto-merge.yml@6a22d980cd3ed24c0c9e8fd78cbfe24101ac24e7 # main
     with:
       head_sha: ${{ github.event.workflow_run.head_sha }}
